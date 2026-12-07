@@ -1,0 +1,4155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>StenoBook - All-India Stenographer Skill Test Portal (SSC, DSSSB & Courts)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #eef2f6;
+            margin: 0;
+            padding: 0;
+            color: #1e293b;
+        }
+        /* StenoBook Official Top Header */
+        .exam-header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: white;
+            padding: 13px 25px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+            border-bottom: 3px solid #3b82f6;
+            gap: 10px;
+        }
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .exam-title {
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            color: #ffffff;
+        }
+        .brand-portal-badge {
+            background: #2563eb;
+            color: #ffffff;
+            border: 1px solid #60a5fa;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+        }
+        .brand-tagline {
+            font-size: 12px;
+            color: #e2e8f0;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .exam-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-profile {
+            background: #2563eb;
+            color: white;
+            border: 1px solid #60a5fa;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .btn-profile:hover { background: #1d4ed8; }
+        #examOnlyHeaderTools {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .font-btn {
+            background: #334155;
+            color: white;
+            border: 1px solid #64748b;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .font-btn.active-font {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: #f59e0b;
+        }
+        .timer-badge {
+            background-color: #0f172a;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            font-size: 15px;
+        }
+        #timer { color: #facc15; font-weight: bold; font-size: 20px; margin-left: 5px; }
+
+        /* Modals (Profile, Admin Edit & Past Scorecard 2-Box Analysis) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            z-index: 999;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 24px 15px;
+            overflow-y: auto;
+        }
+        .modal-box {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+            margin: auto;
+        }
+        .modal-box.wide-modal { max-width: 640px; }
+        .modal-box.xl-modal { max-width: 1140px; }
+        .modal-box h3 { margin-top: 0; color: #1e3a8a; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; color: #334155; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; font-size: 14px; }
+
+        /* 2-BOX SIDE-BY-SIDE ANALYSIS IN PAST SCORECARD MODAL */
+        .dual-analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 14px;
+        }
+        .analysis-pane {
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .analysis-pane-header {
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .pane-left-hdr {
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+        .pane-right-hdr {
+            background: #f0fdfa;
+            color: #0f766e;
+        }
+        .analysis-pane-body {
+            padding: 14px 16px;
+            font-size: 16px;
+            line-height: 1.85;
+            max-height: 360px;
+            overflow-y: auto;
+            color: #1e293b;
+        }
+        @media (max-width: 820px) {
+            .dual-analysis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Main Container (Expanded for 2-Column Home Layout) */
+        .main-wrapper {
+            max-width: 1340px;
+            margin: 18px auto;
+            padding: 0 15px;
+        }
+        .card-panel, .control-bar, .audio-panel, #resultBox, .analytics-card, .ladder-card, .countdown-card, .weakness-card, .history-container, .admin-container {
+            background: #ffffff;
+            padding: 18px 22px;
+            border-radius: 12px;
+            border: 1px solid #dbeafe;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            margin-bottom: 18px;
+        }
+
+        /* 2-COLUMN HOME DASHBOARD (LEFT: ATTEMPTED TESTS | RIGHT: MAIN HUB) */
+        .home-two-col {
+            display: grid;
+            grid-template-columns: 310px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        .home-main-col {
+            min-width: 0;
+        }
+        .attempted-sidebar {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-top: 4px solid #2563eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+            position: sticky;
+            top: 16px;
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 8px;
+        }
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .sidebar-count-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 20px;
+        }
+        .sidebar-sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+        .sidebar-scroll-list {
+            overflow-y: auto;
+            padding-right: 3px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .sidebar-attempt-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 12px;
+            transition: border-color 0.15s ease;
+        }
+        .sidebar-attempt-card:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .sac-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+        .sac-date {
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+        .sac-metrics {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 4px;
+            font-size: 11.5px;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+        .btn-view-past-score {
+            width: 100%;
+            background: #1e3a8a;
+            color: #ffffff;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-view-past-score:hover {
+            background: #2563eb;
+        }
+        .sidebar-empty-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 16px 12px;
+            text-align: center;
+            font-size: 12.5px;
+            color: #64748b;
+            line-height: 1.5;
+        }
+        @media (max-width: 960px) {
+            .home-two-col {
+                grid-template-columns: 1fr;
+            }
+            .attempted-sidebar {
+                position: static;
+                max-height: 360px;
+            }
+        }
+
+        /* SCREEN 1: LANGUAGE HERO SWITCH & LARGE CATEGORY CARDS */
+        .lang-hero-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-top: 4px solid #1e3a8a;
+        }
+        .lang-hero-title { font-size: 18px; font-weight: 800; color: #0f172a; }
+        .lang-hero-sub { font-size: 13px; color: #64748b; margin-top: 3px; }
+        .big-lang-switch { display: flex; gap: 10px; }
+        .big-lang-btn {
+            padding: 11px 22px;
+            font-size: 15px;
+            font-weight: 800;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .big-lang-btn:hover { border-color: #2563eb; background: #eff6ff; }
+        .big-lang-btn.active-lang {
+            background: #1e3a8a;
+            border-color: #1e3a8a;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);
+        }
+
+        .big-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .big-series-card {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            position: relative;
+            overflow: hidden;
+        }
+        .big-series-card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 5px;
+            background: #2563eb;
+        }
+        .big-series-card:hover {
+            border-color: #2563eb;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.14);
+        }
+        .bsc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+        .bsc-icon {
+            font-size: 26px;
+            background: #eff6ff;
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bsc-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .bsc-title { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
+        .bsc-desc { font-size: 13px; color: #64748b; margin-bottom: 16px; line-height: 1.4; }
+        .bsc-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f9;
+            font-size: 13px;
+            font-weight: 700;
+            color: #2563eb;
+        }
+
+        /* SCREEN 2: DICTATION LIST PAGE */
+        #seriesListScreen { display: none; }
+        .screen-nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-left: 5px solid #2563eb;
+        }
+        .list-filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .lfp-btn {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            color: #334155;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .lfp-btn.active-lfp { background: #1e3a8a; border-color: #1e3a8a; color: #ffffff; }
+        .btn-back-nav {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-back-nav:hover { background: #334155; }
+        .dictation-item-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            transition: border-color 0.15s ease;
+        }
+        .dictation-item-card:hover { border-color: #2563eb; }
+        .dic-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 7px; font-size: 12px; color: #475569; }
+        .dic-tag { background: #f1f5f9; padding: 3px 9px; border-radius: 5px; font-weight: 600; }
+        .dic-status-done {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-weight: 800;
+        }
+        .dic-status-new {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-weight: 800;
+        }
+        .btn-start-dictation {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-start-dictation:hover { background: #15803d; }
+
+        /* SCREEN 3: EXAM TYPING SCREEN */
+        #examWorkspaceScreen { display: none; }
+        .control-bar, .audio-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        select, input[type="text"], input[type="number"], input[type="date"], input[type="url"], input[type="password"] {
+            padding: 7px 10px;
+            font-size: 13px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            color: #1e293b;
+            background: #f8fafc;
+        }
+        select { font-weight: 600; cursor: pointer; }
+        .btn-reading-mode {
+            background: #7c3aed;
+            color: white;
+            border: none;
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-reading-mode:hover { background: #6d28d9; }
+        audio { height: 36px; flex-grow: 1; min-width: 200px; }
+        .audio-status-pill {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: #e0f2fe;
+            color: #0369a1;
+            display: none;
+        }
+        .speed-selector-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+        .speed-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 5px;
+        }
+        .file-label {
+            background-color: #0f172a;
+            color: white;
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .shortcut-strip {
+            width: 100%;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: #334155;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .kbd-key {
+            background: #0f172a;
+            color: #facc15;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        /* TCS iON Reading Banner & Drill Banner */
+        #readingBanner, #drillBanner {
+            display: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin-bottom: 14px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        #readingBanner { background: #fef3c7; border: 2px solid #f59e0b; }
+        #drillBanner { background: #ffe4e6; border: 2px solid #e11d48; }
+        .reading-info { font-size: 14px; font-weight: bold; color: #92400e; }
+        .drill-info { font-size: 14px; font-weight: bold; color: #9f1239; }
+        .btn-skip-reading {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 7px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-exit-drill {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        #drillPromptBox {
+            display: none;
+            background: #fff1f2;
+            border: 1px dashed #fb7185;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 12px;
+            font-size: 16px;
+            line-height: 1.7;
+            color: #881337;
+            user-select: none;
+        }
+
+        /* Typing Area */
+        .typing-wrapper {
+            background: white;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .typing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .security-tag {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        textarea {
+            width: 100%;
+            height: 240px;
+            padding: 12px;
+            font-size: 17px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            outline: none;
+            line-height: 1.6;
+            resize: vertical;
+        }
+        textarea:focus { border-color: #2563eb; }
+        textarea:disabled { background-color: #f1f5f9; cursor: not-allowed; }
+        .font-krutidev { font-family: 'Kruti Dev 010', 'DevLys 010', sans-serif !important; font-size: 21px !important; }
+        .font-mangal { font-family: 'Mangal', 'Nirmala UI', sans-serif !important; }
+
+        .action-buttons {
+            margin-top: 12px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        .btn-main {
+            padding: 11px 26px;
+            font-size: 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-submit { background-color: #16a34a; color: white; }
+        .btn-submit:hover { background-color: #15803d; }
+        .btn-retake { background-color: #f59e0b; color: white; }
+        .btn-retake:hover { background-color: #d97706; }
+        .btn-print {
+            background-color: #1e3a8a;
+            color: white;
+            padding: 8px 14px;
+            font-size: 13px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-print:hover { background-color: #172554; }
+        .btn-toggle-master {
+            background-color: #0d9488;
+            color: white;
+            padding: 8px 14px;
+            font-size: 13px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-toggle-master:hover { background-color: #0f766e; }
+        .btn-admin-toggle {
+            background-color: #334155;
+            color: white;
+            font-size: 13px;
+            padding: 8px 16px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* Result Box & Mistake Breakdown */
+        #resultBox { display: none; }
+        .result-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        #cleanMasterBox {
+            display: none;
+            background: #f0fdfa;
+            border: 1.5px solid #5eead4;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            font-size: 16px;
+            line-height: 1.75;
+            color: #134e4a;
+        }
+        .candidate-scorecard-meta {
+            background: #f1f5f9;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #334155;
+            margin-bottom: 10px;
+            border-left: 4px solid #1e3a8a;
+        }
+        .stats {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1e3a8a;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+            line-height: 1.7;
+        }
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .breakdown-item {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+        .breakdown-label { font-size: 12px; color: #64748b; font-weight: 600; }
+        .breakdown-val { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+
+        .grade-badges { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .badge-pass {
+            background-color: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .badge-fail {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .legend { font-size: 13px; margin-bottom: 12px; color: #475569; line-height: 1.7; }
+        .comparison-text { font-size: 17px; line-height: 1.9; }
+        .correct { color: #16a34a; }
+        .half { color: #2563eb; background-color: #dbeafe; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+        .full-single { color: #991b1b; background-color: #fee2e2; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+        .missed { background-color: #fef08a; color: #854d0e; padding: 2px 5px; border-radius: 4px; }
+        .extra { background-color: #fee2e2; color: #b91c1c; padding: 2px 5px; border-radius: 4px; text-decoration: line-through; }
+
+        /* ANALYTICS GRAPH & STAT CARDS */
+        .graph-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .graph-title-group { display: flex; align-items: center; gap: 10px; }
+        .graph-icon {
+            background: #e0f2fe;
+            color: #0284c7;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .graph-title { font-size: 18px; font-weight: 700; color: #0f172a; }
+        .filter-controls { display: flex; align-items: center; gap: 8px; }
+        .btn-apply {
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-apply:hover { background: #0284c7; }
+        .canvas-box { width: 100%; overflow-x: auto; }
+        #accuracyChart { width: 100%; height: 250px; display: block; }
+        .graph-footnote {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .orange-line-sample { display: inline-block; width: 22px; height: 2px; background: #d97706; }
+
+        /* 6 Stat Cards Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .stat-mini-card {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-radius: 10px;
+            padding: 16px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .stat-label { font-size: 13px; color: #475569; font-weight: 600; }
+        .stat-value { font-size: 26px; font-weight: 800; color: #0f172a; margin: 6px 0 4px 0; }
+        .stat-sub { font-size: 12px; color: #64748b; }
+        .stat-badge-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        /* BOTTOM WIDGETS ROW: DICTATION SPEED LADDER + EXAM COUNTDOWN */
+        .bottom-widgets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .ladder-card { border-top: 4px solid #16a34a; margin-bottom: 0; }
+        .countdown-card { border-top: 4px solid #4f46e5; margin-bottom: 0; }
+        .widget-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #475569;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .widget-big-num { font-size: 24px; font-weight: 800; color: #0f172a; margin: 6px 0 4px 0; }
+        .ladder-hint { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+        .ladder-steps { display: flex; flex-wrap: wrap; gap: 7px; }
+        .ladder-box {
+            flex: 1;
+            min-width: 52px;
+            padding: 8px 4px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            text-align: center;
+            font-weight: bold;
+            font-size: 12px;
+            color: #64748b;
+        }
+        .ladder-box.unlocked { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .ladder-box.current-step { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+        .countdown-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .readiness-pill {
+            display: inline-block;
+            background: #e0e7ff;
+            color: #3730a3;
+            font-weight: bold;
+            font-size: 13px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin-top: 8px;
+        }
+
+        /* TOP REPEATED MISTAKES TRACKER */
+        .weakness-card { border-top: 4px solid #e11d48; }
+        .weakness-header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .btn-drill-start {
+            background: #e11d48;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-drill-start:hover { background: #be123c; }
+        .weakness-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .weak-word-pill {
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            color: #9f1239;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .weak-count {
+            background: #e11d48;
+            color: white;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 5px;
+        }
+
+        /* History Table */
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .history-header h3 { margin: 0; color: #1e3a8a; font-size: 17px; }
+        .btn-export-csv {
+            background-color: #16a34a;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-export-csv:hover { background-color: #15803d; }
+        .btn-clear-history {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: #334155; font-weight: bold; }
+        .pill-pass { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+        .pill-fail { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+
+        /* Admin Panel */
+        .admin-container {
+            display: none;
+            background: #f8fafc;
+            border: 2px dashed #64748b;
+            margin-top: 15px;
+        }
+        .admin-container h3 { margin-top: 0; color: #0f172a; }
+        .admin-container textarea { height: 100px; margin: 8px 0 10px 0; }
+        .backup-bar {
+            background: #e0f2fe;
+            border: 1px solid #7dd3fc;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .password-bar {
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .custom-cat-manager {
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .cat-chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .cat-chip {
+            background: white;
+            border: 1px solid #a5b4fc;
+            color: #1e1b4b;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .cat-chip-edit {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .cat-chip-edit:hover { background: #bfdbfe; }
+        .cat-chip-del {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .cat-chip-del:hover { background: #fecaca; }
+        .bulk-box {
+            background: #fefce8;
+            border: 1px solid #fde047;
+            padding: 14px;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+        .bulk-format-hint {
+            background: #fffbeb;
+            border: 1px dashed #f59e0b;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #78350f;
+            margin-bottom: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .btn-backup {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .saved-test-card {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .admin-card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .btn-edit {
+            background-color: #2563eb;
+            color: white;
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-edit:hover { background-color: #1d4ed8; }
+        .btn-delete {
+            background-color: #dc2626;
+            color: white;
+            padding: 6px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* PRINT / PDF SCORECARD STYLES */
+        @media print {
+            body * { visibility: hidden; }
+            #resultBox, #resultBox * { visibility: visible; }
+            #resultBox {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none;
+                box-shadow: none;
+            }
+            .btn-print, .btn-toggle-master { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+<!-- STUDENT LOGIN / SIGNUP MODAL (SUPABASE AUTH) -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-box">
+            <h3 id="authModalTitle">🔐 Student Login — StenoBook Cloud</h3>
+            <div style="font-size: 12.5px; color: #64748b; margin-bottom: 12px;" id="authModalSub">
+                Sign in to sync your test results, graph trends &amp; mistake analysis across all devices.
+            </div>
+            <div class="form-group" id="authNameGroup" style="display: none;">
+                <label>Full Name:</label>
+                <input type="text" id="authFullName" placeholder="e.g. Rahul Verma">
+            </div>
+            <div class="form-group">
+                <label>Email Address:</label>
+                <input type="email" id="authEmail" placeholder="student@gmail.com" style="width:100%; padding:8px 10px; font-size:14px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc;">
+            </div>
+            <div class="form-group">
+                <label>Password (Min 6 characters):</label>
+                <input type="password" id="authPassword" placeholder="••••••••">
+            </div>
+            <div id="authErrorMsg" style="color: #dc2626; font-size: 12.5px; font-weight: bold; margin-bottom: 10px; display: none;"></div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px;">
+                <button class="btn-clear-history" onclick="closeAuthModal()">Close</button>
+                <button class="btn-backup" id="authSubmitBtn" onclick="handleSupabaseAuth()">Login</button>
+            </div>
+            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 13px;">
+                <span id="authToggleText">New student on StenoBook?</span>
+                <a href="javascript:void(0)" onclick="toggleAuthMode()" id="authToggleLink" style="color: #2563eb; font-weight: bold; margin-left: 4px;">Create Free Account</a>
+            </div>
+        </div>
+    </div>
+    <!-- CANDIDATE PROFILE MODAL -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-box">
+            <h3>👤 Candidate Profile & Exam Category</h3>
+            <div class="form-group">
+                <label>Candidate Full Name:</label>
+                <input type="text" id="profName" placeholder="e.g. Tarun Sharma">
+            </div>
+            <div class="form-group">
+                <label>Roll Number / Batch ID (Optional):</label>
+                <input type="text" id="profRoll" placeholder="e.g. SB2027-1042">
+            </div>
+            <div class="form-group">
+                <label>Exam Category (Sets Official Error Limit):</label>
+                <select id="profCategory">
+                    <option value="UR">UR / General (Grade C ≤ 5% | Grade D ≤ 7%)</option>
+                    <option value="OBC">OBC (Grade C ≤ 7% | Grade D ≤ 10%)</option>
+                    <option value="EWS">EWS (Grade C ≤ 7% | Grade D ≤ 10%)</option>
+                    <option value="SC">SC (Grade C ≤ 7% | Grade D ≤ 10%)</option>
+                    <option value="ST">ST (Grade C ≤ 7% | Grade D ≤ 10%)</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
+                <button class="btn-clear-history" onclick="closeProfileModal()">Cancel</button>
+                <button class="btn-backup" onclick="saveProfile()">Save Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAST ATTEMPT SCORECARD & 2-BOX ANALYSIS MODAL -->
+    <div class="modal-overlay" id="pastScorecardModal">
+        <div class="modal-box xl-modal">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px;">
+                <h3 style="margin: 0;">📄 StenoBook — Attempt Scorecard &amp; Mistake Analysis</h3>
+                <button class="btn-clear-history" onclick="closePastScorecardModal()">✕ Close</button>
+            </div>
+            <div id="pastScorecardBody"></div>
+        </div>
+    </div>
+
+    <!-- ADMIN EDIT TEST MODAL -->
+    <div class="modal-overlay" id="editTestModal">
+        <div class="modal-box wide-modal">
+            <h3>✏️ Edit Existing Test & Master Passage</h3>
+            <input type="hidden" id="editTestIndex">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <div class="form-group" style="flex: 1; min-width: 140px;">
+                    <label>Language:</label>
+                    <select id="editTestLang">
+                        <option value="english">English</option>
+                        <option value="hindi">Hindi</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1; min-width: 160px;">
+                    <label>Category / Series:</label>
+                    <select id="editTestCategory"></select>
+                </div>
+                <div class="form-group" style="width: 100px;">
+                    <label>Minutes:</label>
+                    <input type="number" id="editTestTime">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Test Title:</label>
+                <input type="text" id="editTestTitle">
+            </div>
+            <div class="form-group">
+                <label>Audio URL (MP3 / Google Drive Link):</label>
+                <input type="url" id="editTestAudioUrl" placeholder="Optional audio URL...">
+            </div>
+            <div class="form-group">
+                <label>Master Passage Text:</label>
+                <textarea id="editTestText" style="height: 150px;"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px;">
+                <button class="btn-clear-history" onclick="closeEditTestModal()">Cancel</button>
+                <button class="btn-backup" style="background: #16a34a;" onclick="saveEditedPassage()">💾 Update Test</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STENOBOOK ALL-EXAMS HEADER -->
+    <div class="exam-header">
+        <div>
+            <div class="brand-title-row">
+                <div class="exam-title" onclick="goHomeScreen()">StenoBook</div>
+                <span class="brand-portal-badge">ALL-INDIA PORTAL</span>
+            </div>
+            <div class="brand-tagline">All-India Stenographer Skill Test &amp; Dictation Portal — SSC, DSSSB, High Court &amp; State Exams</div>
+            <div class="exam-sub" id="headerCandidateInfo">Candidate: Aspirant | Category: UR | Mode: English Transcription</div>
+        </div>
+        <div class="header-controls">
+            <div class="header-controls">
+            <button class="btn-profile" id="headerAuthBtn" style="background: #16a34a; border-color: #4ade80;" onclick="openAuthModal()">🔐 Student Login</button>
+            <button class="btn-profile" onclick="openProfileModal()">👤 Edit Profile</button>
+            
+            <div id="examOnlyHeaderTools">
+                <div>
+                    <span style="font-size: 13px; margin-right: 4px;">Font:</span>
+                    <button class="font-btn" onclick="setFontSize(14, this)">A-</button>
+                    <button class="font-btn active-font" onclick="setFontSize(17, this)">A</button>
+                    <button class="font-btn" onclick="setFontSize(21, this)">A+</button>
+                </div>
+                <div class="timer-badge"><span id="timerLabel">Time Left:</span> <span id="timer">40:00</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-wrapper">
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1: HOME HUB (LEFT: ATTEMPTED TESTS | RIGHT: SERIES & ANALYTICS) -->
+        <!-- ========================================================= -->
+        <div id="homeHubScreen">
+            <div class="home-two-col">
+
+                <!-- LEFT SIDEBAR: ATTEMPTED TESTS PANEL -->
+                <aside class="attempted-sidebar">
+                    <div class="sidebar-header">
+                        <h3>✅ Attempted Tests</h3>
+                        <span class="sidebar-count-badge" id="sidebarAttemptCount">0</span>
+                    </div>
+                    <div class="sidebar-sub">Click any test below for full mistake analysis &amp; master passage:</div>
+                    <div class="sidebar-scroll-list" id="leftAttemptedTestsList">
+                        <div class="sidebar-empty-box">
+                            Abhi tak koi test attempt nahi kiya gaya hai.<br><br>Right side se koi bhi series folder kholein aur apna pehla dictation test dein!
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- RIGHT MAIN AREA: EXISTING DASHBOARD -->
+                <div class="home-main-col">
+                    <div class="card-panel lang-hero-bar">
+                        <div>
+                            <div class="lang-hero-title">Step 1: Choose Your Stenography Medium</div>
+                            <div class="lang-hero-sub">Select English or Hindi below to view available dictation series & mock test folders</div>
+                        </div>
+                        <div class="big-lang-switch">
+                            <button class="big-lang-btn active-lang" id="heroBtnEng" onclick="switchLanguage('english')">🔤 English Steno</button>
+<button class="big-lang-btn" id="heroBtnHin" onclick="switchLanguage('hindi')">अ Hindi Steno</button>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 14px; font-weight: 800; color: #334155; margin: 10px 0 12px 2px; text-transform: uppercase; letter-spacing: 0.5px;">
+                        Step 2: Select a Series Folder to Open Dictations
+                    </div>
+                    <div class="big-cards-grid" id="bigSeriesCardsContainer"></div>
+
+                    <!-- ACCURACY TREND GRAPH CARD -->
+                    <div class="analytics-card">
+                        <div class="graph-header">
+                            <div class="graph-title-group">
+                                <div class="graph-icon">📈</div>
+                                <div class="graph-title">Accuracy trend</div>
+                            </div>
+                            <div class="filter-controls">
+                                <select id="trendFilter" onchange="updateAnalyticsDashboard()">
+                                    <optgroup label="By Dictation Count">
+                                        <option value="last10">Recent 10 dictations</option>
+                                        <option value="last20">Recent 20 dictations</option>
+                                        <option value="last50">Recent 50 dictations</option>
+                                    </optgroup>
+                                    <optgroup label="By Time Period">
+                                        <option value="month1">Last 1 month</option>
+                                        <option value="month2">Last 2 months</option>
+                                        <option value="month3">Last 3 months</option>
+                                        <option value="month4">Last 4 months</option>
+                                        <option value="month6">Last 6 months</option>
+                                        <option value="month8">Last 8 months</option>
+                                        <option value="year1">Last 1 year</option>
+                                        <option value="all">All time</option>
+                                    </optgroup>
+                                </select>
+                                <button class="btn-apply" onclick="updateAnalyticsDashboard()">▼ Apply</button>
+                            </div>
+                        </div>
+                        <div class="canvas-box">
+                            <canvas id="accuracyChart" width="1000" height="250"></canvas>
+                        </div>
+                        <div class="graph-footnote">
+                            <span class="orange-line-sample"></span>
+                            <span id="graphCutOffNote">95% accuracy = 5% mistakes, the SSC Grade C limit for UR candidates</span>
+                        </div>
+                    </div>
+
+                    <!-- 6 SUMMARY STAT CARDS -->
+                    <div class="stats-grid">
+                        <div class="stat-mini-card">
+                            <div>
+                                <div class="stat-label">Avg accuracy</div>
+                                <div class="stat-value" id="cardAvgAcc">—</div>
+                                <div class="stat-sub" id="cardAvgAccSub">based on selected filter</div>
+                            </div>
+                            <div class="stat-badge-icon" style="background: #e0f2fe; color: #0284c7;">🎯</div>
+                        </div>
+
+                        <div class="stat-mini-card">
+                            <div>
+                                <div class="stat-label">Best accuracy</div>
+                                <div class="stat-value" id="cardBestAcc">—</div>
+                                <div class="stat-sub">highest score in filter</div>
+                            </div>
+                            <div class="stat-badge-icon" style="background: #fef3c7; color: #d97706;">🏆</div>
+                        </div>
+
+                        <div class="stat-mini-card">
+                            <div>
+                                <div class="stat-label">This week</div>
+                                <div class="stat-value" id="cardThisWeek">0 tests</div>
+                                <div class="stat-sub" id="cardLast30">0 in the last 30 days</div>
+                            </div>
+                            <div class="stat-badge-icon" style="background: #ccfbf1; color: #0d9488;">📅</div>
+                        </div>
+
+                        <div class="stat-mini-card">
+                            <div>
+                                <div class="stat-label">Practice streak</div>
+                                <div class="stat-value" id="cardStreak">0 days</div>
+                                <div class="stat-sub">keep practicing daily</div>
+                            </div>
+                            <div class="stat-badge-icon" style="background: #ffe4e6; color: #e11d48;">🔥</div>
+                        </div>
+
+                        <div class="stat-mini-card">
+                            <div>
+                                <div class="stat-label">Avg typing speed</div>
+                                <div class="stat-value" id="cardAvgWpm">—</div>
+                                <div class="stat-sub">net transcription WPM</div>
+                            </div>
+                            <div class="stat-badge-icon" style="background: #dcfce7; color: #16a34a;">⚡</div>
+                        </div>
+
+                        <div class="stat-mini-card">
+                            <div>
+                                <div class="stat-label">Total attempts</div>
+                                <div class="stat-value" id="cardTotalAttempts">0</div>
+                                <div class="stat-sub">all time tests submitted</div>
+                            </div>
+                            <div class="stat-badge-icon" style="background: #e0e7ff; color: #4f46e5;">📚</div>
+                        </div>
+                    </div>
+
+                    <!-- BOTTOM ROW: DICTATION SPEED LADDER + EXAM COUNTDOWN WIDGET -->
+                    <div class="bottom-widgets-grid">
+                        <div class="ladder-card">
+                            <div class="widget-title">🪜 Dictation Speed Ladder • Qualified WPM</div>
+                            <div class="widget-big-num" id="ladderCurrentLabel">80 WPM Target</div>
+                            <div class="ladder-hint" id="ladderHintText">Qualify a dictation within Grade D error limit to unlock each WPM milestone:</div>
+                            <div class="ladder-steps" id="ladderStepsContainer"></div>
+                        </div>
+
+                        <div class="countdown-card">
+                            <div class="widget-title">⏳ Exam Countdown & Readiness</div>
+                            <div class="widget-big-num" id="countdownDisplay">Select Exam Date</div>
+                            <div style="font-size: 13px; color: #475569;" id="countdownSubText">Pick your target exam & date to track days left and readiness score.</div>
+                            <div class="readiness-pill" id="readinessBadge">Readiness Score: —</div>
+                            <div class="countdown-controls">
+                                <select id="targetExamName" onchange="saveExamGoal()">
+                                    <option value="SSC Stenographer Grade C & D">SSC Steno Grade C & D</option>
+                                    <option value="DSSSB Stenographer">DSSSB Stenographer</option>
+                                    <option value="High Court / Supreme Court PA">High Court / Court PA</option>
+                                    <option value="State SSC / Secretariat Steno">State Secretariat Steno</option>
+                                </select>
+                                <input type="date" id="targetExamDate" onchange="saveExamGoal()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOP REPEATED MISTAKES TRACKER + 2-MIN DRILL LAUNCHER -->
+                    <div class="weakness-card">
+                        <div class="weakness-header-row">
+                            <div>
+                                <div class="widget-title">🎯 Top Repeated Mistakes (Focus Words for Shorthand & Spelling Practice)</div>
+                                <div style="font-size: 13px; color: #64748b; margin-top: 4px;">Words you missed or mistyped most frequently across your tests:</div>
+                            </div>
+                            <button class="btn-drill-start" onclick="startWeakWordsDrill()">⚡ Start 2-Min Weak Words Drill</button>
+                        </div>
+                        <div class="weakness-pills" id="weakWordsContainer">
+                            <span style="font-size: 13px; color: #94a3b8;">No repeated errors logged yet. Attempt tests to build your weak-word list!</span>
+                        </div>
+                    </div>
+
+                    <!-- DETAILED PERFORMANCE HISTORY TABLE -->
+                    <div class="history-container">
+                        <div class="history-header">
+                            <h3>📋 Detailed Attempt History</h3>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button class="btn-export-csv" onclick="exportHistoryCSV()">📊 Export Excel / CSV</button>
+                                <button class="btn-clear-history" onclick="clearHistory()">Clear History</button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date & Time</th>
+                                        <th>Test Name</th>
+                                        <th>Dictation</th>
+                                        <th>Net Typing</th>
+                                        <th>Error %</th>
+                                        <th id="thGradeC">Grade C (≤5%)</th>
+                                        <th id="thGradeD">Grade D (≤7%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody">
+                                    <tr><td colspan="7" style="text-align: center; color: #64748b;">No tests attempted yet. Submit a test to see your graph and stats!</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- ADMIN PANEL -->
+                    <div style="text-align: center;">
+                        <button class="btn-admin-toggle" onclick="toggleAdminPanel()">🔒 Admin: Manage Passages, Categories & Data Backup</button>
+                    </div>
+
+                    <div class="admin-container" id="adminPanel">
+                        <!-- Backup & Restore Bar -->
+                        <div class="backup-bar">
+                            <div>
+                                <strong style="color: #0369a1; font-size: 14px;">💾 Data Backup & Restore (All Passages, Categories + History)</strong>
+                                <div style="font-size: 12px; color: #334155;">Download a backup file so your uploaded passages are never lost.</div>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button class="btn-backup" onclick="exportBackupData()">⬇️ Export Backup (.json)</button>
+                                <label class="btn-backup" style="background: #0f172a; cursor: pointer;">
+                                    ⬆️ Restore Backup
+                                    <input type="file" id="restoreFileInput" accept=".json" style="display: none;" onchange="importBackupData(event)">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Admin Password Security Bar -->
+                        <div class="password-bar">
+                            <div>
+                                <strong style="color: #9f1239; font-size: 14px;">🔑 Admin Security Settings</strong>
+                                <div style="font-size: 12px; color: #881337;">Change the default Admin Panel password (Default: <code>admin123</code>).</div>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <input type="password" id="newAdminPassInput" placeholder="Enter new password..." style="min-width: 170px;">
+                                <button class="btn-backup" style="background: #e11d48;" onclick="changeAdminPassword()">Update Password</button>
+                            </div>
+                        </div>
+
+                        <!-- Custom Category Manager -->
+                        <div class="custom-cat-manager">
+                            <h3 style="margin-bottom: 6px; color: #3730a3;">📂 Manage Series / Categories (Add, Rename ✏️, or Delete ×)</h3>
+                            <div style="font-size: 12px; color: #4338ca; margin-bottom: 8px;">
+                                Yahan nayi category add karein ya kisi bhi purani category ko <strong>✏️ Rename</strong> ya <strong>× Delete</strong> karein (delete karne par uske tests safe reh kar General mein shift ho jayenge):
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <input type="text" id="newCustomCategoryName" placeholder="Enter new category name..." style="flex: 1; min-width: 200px;">
+                                <button class="btn-backup" style="background: #4f46e5;" onclick="addCustomCategory()">➕ Add Category</button>
+                            </div>
+                            <div class="cat-chip-list" id="adminCategoriesList"></div>
+                        </div>
+
+                        <!-- Single Test Add -->
+                        <h3>1. Add Single Test & Attach Direct Audio Link</h3>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                            <select id="newTestLang">
+                                <option value="english">English Passage</option>
+                                <option value="hindi">Hindi Passage</option>
+                            </select>
+                            <select id="newTestCategory"></select>
+                            <input type="text" id="newTestTitle" placeholder="Test Name (e.g. KC Vol 1 - Ex 05)" style="flex: 2; min-width: 180px;">
+                            <input type="number" id="newTestTime" placeholder="Minutes" value="40" style="width: 85px;">
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <input type="url" id="newTestAudioUrl" placeholder="Optional: Paste Direct Audio MP3 Link or Google Drive Share Link..." style="width: 100%;">
+                        </div>
+                        <label style="font-size: 13px; font-weight: bold;">Paste Master Passage Below:</label>
+                        <textarea id="newTestText" placeholder="Paste exact English or Hindi master passage here..."></textarea>
+                        <button class="btn-main btn-submit" onclick="saveNewPassage()">💾 Save Single Test</button>
+
+                        <!-- Bulk Passage Uploader -->
+                        <div class="bulk-box">
+                            <h3 style="margin-bottom: 6px; color: #854d0e;">2. Bulk Upload Multiple Passages at Once (10–20 Tests in 1 Click)</h3>
+                            <div style="font-size: 12px; color: #713f12; margin-bottom: 8px;">
+                                Har test ko <strong>===</strong> (teen equals) se alag karein. Format neeche dekhein:
+                            </div>
+                            <div class="bulk-format-hint">TITLE: KC Vol 1 - Ex 01
+LANG: english
+CATEGORY: Kailash Chandra
+AUDIO: https://example.com/audio1.mp3
+TEXT: Mr. Speaker Sir, I rise to support the motion moved by the Honourable Minister...
+===
+TITLE: Progressive Jan 2026 - Ex 02
+LANG: english
+CATEGORY: Progressive
+AUDIO: 
+TEXT: The honourable members of the Parliament have raised a very important issue...</div>
+                            <textarea id="bulkPassagesInput" style="height: 150px;" placeholder="Paste multiple tests separated by === here..."></textarea>
+                            <button class="btn-main" style="background: #d97706; color: white;" onclick="bulkImportPassages()">📥 Bulk Import All Tests</button>
+                        </div>
+
+                        <hr style="margin: 20px 0; border: 1px solid #cbd5e1;">
+                        <h3>3. Saved Tests & Their Master Passages (Admin View Only)</h3>
+                        <div id="adminSavedList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 2: DICTATION LIST PAGE FOR SELECTED CATEGORY CARD  -->
+        <!-- ========================================================= -->
+        <div id="seriesListScreen">
+            <div class="card-panel screen-nav-bar">
+                <div>
+                    <div style="font-size: 12px; font-weight: bold; color: #2563eb; text-transform: uppercase;" id="seriesListLangTag">ENGLISH SERIES</div>
+                    <div style="font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 2px;" id="seriesListHeading">Kailash Chandra Dictations</div>
+                </div>
+                <button class="btn-back-nav" onclick="goHomeScreen()">← Back to All Series</button>
+            </div>
+
+            <div class="list-filter-pills">
+                <button class="lfp-btn active-lfp" id="lfpAll" onclick="setListProgressFilter('ALL')">All Dictations</button>
+                <button class="lfp-btn" id="lfpNew" onclick="setListProgressFilter('UNATTEMPTED')">🆕 Unattempted</button>
+                <button class="lfp-btn" id="lfpDone" onclick="setListProgressFilter('ATTEMPTED')">✅ Attempted</button>
+            </div>
+
+            <div id="dictationCardsListContainer"></div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 3: ACTUAL TCS iON EXAM TYPING & EVALUATION SCREEN  -->
+        <!-- ========================================================= -->
+        <div id="examWorkspaceScreen">
+            <div class="control-bar">
+                <button class="btn-back-nav" id="backFromExamBtn" onclick="backToSeriesList()">← Back to Dictation List</button>
+
+                <div style="font-weight: 800; color: #1e3a8a; font-size: 15px;" id="activeExamTestBanner">Test #01</div>
+
+                <div id="hindiFontBox" style="display: none;">
+                    <label style="font-size: 12px; font-weight: bold;">Font: </label>
+                    <select id="hindiFontSelect" onchange="applyHindiFont()">
+                        <option value="mangal">Mangal (Unicode)</option>
+                        <option value="krutidev">Kruti Dev 010</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="durationSelect" style="font-weight: bold; font-size: 12px;">Duration: </label>
+                    <select id="durationSelect" onchange="applyDurationChange()">
+                        <option value="40" selected>40 Min (Eng C)</option>
+                        <option value="50">50 Min (Eng D)</option>
+                        <option value="55">55 Min (Hin C)</option>
+                        <option value="65">65 Min (Hin D)</option>
+                        <option value="10">10 Min (Quick)</option>
+                    </select>
+                </div>
+
+                <button class="btn-reading-mode" onclick="startReadingTime()">⏱️ 10-Min Reading Mode</button>
+            </div>
+
+            <!-- AUDIO DICTATION PLAYER WITH CUSTOM 60-170 WPM SPEED SELECTOR -->
+            <div class="audio-panel">
+                <label class="file-label" for="audioUpload">📁 Load Local Audio</label>
+                <input type="file" id="audioUpload" accept="audio/*,.mpeg,.mpga,.ogg,.opus,.m4a,.mp3,.wav" style="display: none;">
+                <span class="audio-status-pill" id="linkedAudioStatus">🔗 Linked Test Audio Ready</span>
+                
+                <audio id="dictationAudio" controls>
+                    Your browser does not support the audio element.
+                </audio>
+
+                <div class="speed-selector-group">
+                    <label style="font-size: 12px; font-weight: bold; color: #475569;">Base Audio:</label>
+                    <select id="baseAudioWpm" onchange="updateDictationSpeed()" style="padding: 5px 8px; font-size: 13px;">
+                        <option value="80">80 WPM Audio</option>
+                        <option value="100" selected>100 WPM Audio</option>
+                    </select>
+
+                    <label style="font-size: 12px; font-weight: bold; color: #0f172a;">Target Speed:</label>
+                    <select id="targetWpmSelect" onchange="updateDictationSpeed()" style="padding: 5px 10px; font-size: 13px; border-color: #2563eb;">
+                        <option value="60">60 WPM</option>
+                        <option value="80">80 WPM</option>
+                        <option value="85">85 WPM</option>
+                        <option value="90">90 WPM</option>
+                        <option value="95">95 WPM</option>
+                        <option value="100" selected>100 WPM (Normal)</option>
+                        <option value="105">105 WPM</option>
+                        <option value="110">110 WPM</option>
+                        <option value="115">115 WPM</option>
+                        <option value="120">120 WPM</option>
+                        <option value="130">130 WPM</option>
+                        <option value="140">140 WPM</option>
+                        <option value="150">150 WPM</option>
+                        <option value="160">160 WPM</option>
+                        <option value="165">165 WPM</option>
+                        <option value="170">170 WPM</option>
+                    </select>
+                    <span class="speed-badge" id="playbackRateBadge">1.00x</span>
+                    <label style="font-size: 12px; font-weight: bold; color: #7c3aed; margin-left: 6px;">Fluctuation:</label>
+                    <select id="fluctuationModeSelect" onchange="updateDictationSpeed()" style="padding: 5px 8px; font-size: 13px; border-color: #8b5cf6; color: #5b21b6;">
+                        <option value="0" selected>Off (Steady Speed)</option>
+                        <option value="5">±5 WPM (SSC Normal)</option>
+                        <option value="10">±10 WPM (Exam Hard)</option>
+                    </select>
+                </div>
+
+                <!-- Keyboard Shortcuts Bar -->
+                <div class="shortcut-strip">
+                    <span>🎧 <strong>Steno Player Shortcuts:</strong> <span class="kbd-key">Esc</span> Play / Pause &nbsp;|&nbsp; <span class="kbd-key">F1</span> Rewind -5s &nbsp;|&nbsp; <span class="kbd-key">F2</span> Forward +5s</span>
+                    <span id="shortcutToast" style="color: #0284c7; font-weight: bold;"></span>
+                </div>
+            </div>
+
+            <!-- TCS iON 10-MINUTE READING TIME BANNER -->
+            <div id="readingBanner">
+                <div class="reading-info">📖 Reading Time Active: Read your shorthand notes carefully. Typing box will automatically unlock when timer hits 00:00.</div>
+                <button class="btn-skip-reading" onclick="finishReadingAndStartTyping()">Skip Reading & Start Typing ▶</button>
+            </div>
+
+            <!-- WEAK WORDS DRILL BANNER -->
+            <div id="drillBanner">
+                <div class="drill-info">⚡ 2-Minute Weak Words Rapid Drill Active: Type the focus words shown below accurately without errors!</div>
+                <button class="btn-exit-drill" onclick="goHomeScreen()">Exit Drill & Return Home</button>
+            </div>
+
+            <div id="drillPromptBox"></div>
+
+            <!-- EXAM TYPING AREA (ANTI-CHEATING ENABLED) -->
+            <div class="typing-wrapper">
+                <div class="typing-header">
+                    <span><strong>Transcription Sheet</strong> (Timer starts on first keystroke)</span>
+                    <span class="security-tag">🔒 Official Evaluation Rules & Exam Security Active</span>
+                    <span>Live Typed Words: <strong id="liveWordCount" style="color: #1e3a8a;">0</strong></span>
+                </div>
+                <textarea id="typingBox" 
+                    spellcheck="false" 
+                    autocomplete="off" 
+                    autocorrect="off" 
+                    autocapitalize="off"
+                    onpaste="return false;" 
+                    oncopy="return false;" 
+                    oncut="return false;" 
+                    oncontextmenu="return false;"
+                    placeholder="Play dictation audio above, read your shorthand notes, and start typing here..."></textarea>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn-main btn-submit" id="submitBtn" onclick="submitTest()">Submit & Evaluate</button>
+                <button class="btn-main btn-retake" onclick="resetTest()">🔄 Retake / Reset Test</button>
+            </div>
+
+            <!-- EVALUATION RESULT BOX WITH MISTAKE BREAKDOWN -->
+            <div id="resultBox">
+                <div class="result-top-bar">
+                    <strong style="font-size: 18px; color: #0f172a;">📄 StenoBook Official Evaluation Scorecard</strong>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-toggle-master" id="toggleMasterBtn" onclick="toggleCleanMasterPassage()">📖 Show Clean Master Passage</button>
+                        <button class="btn-print" onclick="window.print()">🖨️ Print / Save PDF Scorecard</button>
+                    </div>
+                </div>
+                <div id="cleanMasterBox"></div>
+                <div class="candidate-scorecard-meta" id="scorecardCandidateMeta"></div>
+                <div class="stats" id="statsDisplay"></div>
+                
+                <div class="breakdown-grid" id="mistakeBreakdownGrid"></div>
+
+                <div class="grade-badges" id="gradeBadges"></div>
+                <div class="legend">
+                    <span class="correct">Green = Correct</span> | 
+                    <span class="half">Blue = Half Mistake (0.5)</span> | 
+                    <span class="full-single">Red Bold = Full Mistake (1.0 - ALL CAPS / Incomplete)</span> | 
+                    <span class="missed">[Yellow] = Omitted (1.0)</span> | 
+                    <span class="extra">Red Strike = Extra/Wrong (1.0)</span>
+                </div>
+                <div class="comparison-text" id="comparisonDisplay"></div>
+            </div>
+        </div>
+
+    </div>
+    <script>
+        // SSC Note (a): Acceptable Multiple Spellings/Forms (0 Mistake)
+        const acceptableVariants = {
+            "honourable": "honourable", "honorable": "honourable",
+            "hon'ble": "honourable", "hon’ble": "honourable", "hon": "honourable",
+            "government": "government", "govt": "government",
+            "department": "department", "deptt": "department", "dept": "department",
+            "programme": "programme", "program": "programme"
+        };
+
+        // SSC Rule 1(b): Numbers (Figures vs Words = 0 Mistake)
+        const numberMap = {
+            "0": "0", "zero": "0",
+            "1": "1", "one": "1", "2": "2", "two": "2", "3": "3", "three": "3",
+            "4": "4", "four": "4", "5": "5", "five": "5", "6": "6", "six": "6",
+            "7": "7", "seven": "7", "8": "8", "eight": "8", "9": "9", "nine": "9",
+            "10": "10", "ten": "10", "11": "11", "eleven": "11", "12": "12", "twelve": "12",
+            "13": "13", "thirteen": "13", "14": "14", "fourteen": "14", "15": "15", "fifteen": "15",
+            "16": "16", "sixteen": "16", "17": "17", "seventeen": "17", "18": "18", "eighteen": "18",
+            "19": "19", "nineteen": "19", "20": "20", "twenty": "20", "30": "30", "thirty": "30",
+            "40": "40", "forty": "40", "50": "50", "fifty": "50", "60": "60", "sixty": "60",
+            "70": "70", "seventy": "70", "80": "80", "eighty": "80", "90": "90", "ninety": "90",
+            "100": "100", "hundred": "100", "1000": "1000", "thousand": "1000",
+            "lakh": "100000", "lac": "100000", "crore": "10000000"
+        };
+
+        // Common English Verbs Exclusion List (play/plays = Full Mistake 2.0, NOT Half Mistake)
+        const commonVerbs = new Set([
+            "play", "plays", "go", "goes", "come", "comes", "say", "says", "make", "makes",
+            "take", "takes", "give", "gives", "work", "works", "want", "wants", "need", "needs",
+            "get", "gets", "know", "knows", "think", "thinks", "see", "sees", "look", "looks",
+            "use", "uses", "find", "finds", "tell", "tells", "ask", "asks", "seem", "seems",
+            "feel", "feels", "try", "tries", "leave", "leaves", "call", "calls", "keep", "keeps",
+            "let", "lets", "begin", "begins", "help", "helps", "talk", "talks", "turn", "turns",
+            "start", "starts", "show", "shows", "hear", "hears", "run", "runs", "move", "moves",
+            "live", "lives", "believe", "believes", "bring", "brings", "happen", "happens",
+            "write", "writes", "provide", "provides", "sit", "sits", "stand", "stands",
+            "lose", "loses", "pay", "pays", "meet", "meets", "include", "includes", "continue", "continues",
+            "set", "sets", "learn", "learns", "change", "changes", "lead", "leads", "understand", "understands",
+            "watch", "watches", "follow", "follows", "stop", "stops", "create", "creates", "speak", "speaks",
+            "read", "reads", "allow", "allows", "add", "adds", "spend", "spends", "grow", "grows",
+            "open", "opens", "walk", "walks", "win", "wins", "offer", "offers", "remember", "remembers",
+            "love", "loves", "consider", "considers", "appear", "appears", "buy", "buys", "wait", "waits",
+            "serve", "serves", "die", "dies", "send", "sends", "expect", "expects", "build", "builds",
+            "stay", "stays", "fall", "falls", "cut", "cuts", "reach", "reaches", "kill", "kills", "remain", "remains"
+        ]);
+
+        const defaultCategoriesByLang = {
+       english: [
+           "Kailash Chandra",
+           "Progressive",
+           "SSC PYQ",
+           "Parliamentary",
+           "Editorial",
+           "Legal / Court",
+           "General"
+       ],
+       hindi: [
+           "Ramdhari Khand-1",
+           "Ramdhari Khand-2",
+           "SSC Previous Year (PYQ)",
+           "Editorial / Sampadakiya",
+           "Legal / Court",
+           "General"
+       ]
+   };
+
+   const categoryMeta = {
+       "Kailash Chandra": { icon: "📘", desc: "Classic parliamentary debates & vocabulary passages from Kailash Chandra volumes." },
+       "Progressive": { icon: "📰", desc: "Monthly Progressive shorthand magazine dictations for speed & accuracy building." },
+       "SSC PYQ": { icon: "🎯", desc: "Actual SSC Stenographer Grade C & D previous year skill test passages." },
+       "Parliamentary": { icon: "🏛️", desc: "Lok Sabha & Rajya Sabha speeches, budget sessions & official motions." },
+       "Editorial": { icon: "✍️", desc: "Current affairs, economy & newspaper editorial passages for exam readiness." },
+       "Legal / Court": { icon: "⚖️", desc: "Judicial judgments & High Court / Supreme Court stenography dictations." },
+       "Ramdhari Khand-1": { icon: "📕", desc: "Ramdhari Gupta Khand-1 foundational Hindi shorthand dictations." },
+       "Ramdhari Khand-2": { icon: "📙", desc: "Ramdhari Gupta Khand-2 advanced speed & vocabulary dictations." },
+       "SSC Previous Year (PYQ)": { icon: "🎯", desc: "Asli SSC Hindi Stenographer Grade C & D purane exam passages." },
+       "Editorial / Sampadakiya": { icon: "✍️", desc: "Dainik Jagran, Jansatta aur rashtriya muddon par sampadakiya dictations." },
+       "General": { icon: "📂", desc: "Mixed practice passages and special mock test dictations." }
+   };
+
+        const defaultPassages = [
+            {
+                lang: "english",
+                category: "Parliamentary",
+                title: "Test #01: Parliament & Youth",
+                time: 2400,
+                audioUrl: "",
+                text: `The honourable members of the Parliament have raised a very important issue, regarding the employment of youth in our country.`
+            },
+            {
+                lang: "english",
+                category: "Editorial",
+                title: "Test #02: Digital India & Economy",
+                time: 2400,
+                audioUrl: "",
+                text: `Mr. Speaker Sir, I rise to support the motion moved by the Honourable Minister of Finance. Digital technology has transformed rural banking across India.`
+            },
+            {
+                lang: "hindi",
+                category: "Parliamentary",
+                title: "Hindi Test #01: संसद और युवा रोजगार",
+                time: 3300,
+                audioUrl: "",
+                text: `सभापति महोदय, मैं इस महत्वपूर्ण विषय पर अपने विचार व्यक्त करना चाहता हूँ। हमारे देश के युवाओं को रोजगार के नए अवसर प्रदान करना सरकार की प्राथमिकता है।`
+            }
+        ];
+
+        let adminPassword = localStorage.getItem("stenoAdminPassV1") || "admin123";
+        let savedCatsObj = JSON.parse(localStorage.getItem("stenoCategoriesByLangV1"));
+   let categoriesByLang = savedCatsObj || JSON.parse(JSON.stringify(defaultCategoriesByLang));
+   let categoriesList = categoriesByLang["english"];
+        let passages = JSON.parse(localStorage.getItem("stenoPassagesV2")) || defaultPassages;
+        let testHistory = JSON.parse(localStorage.getItem("stenoHistoryV2")) || [];
+        let examGoal = JSON.parse(localStorage.getItem("stenoExamGoalV1")) || { name: "SSC Stenographer Grade C & D", date: "" };
+        let userProfile = JSON.parse(localStorage.getItem("stenoUserProfileV1")) || { name: "Aspirant", roll: "", category: "UR" };
+        let weakWordsMap = JSON.parse(localStorage.getItem("stenoWeakWordsV1")) || {};
+
+        let selectedCategory = "ALL";
+        let listProgressFilter = "ALL";
+        let currentLang = "english";
+        let activeTestObj = null;
+        let initialTime = 2400;
+        let totalSeconds = 2400;
+        let originalPassage = "";
+        let currentTestTitle = "";
+        let timerStarted = false;
+        let isReadingPhase = false;
+        let isDrillMode = false;
+        let timerInterval;
+        let backspaceCount = 0;
+
+        const typingBox = document.getElementById("typingBox");
+        const timerDisplay = document.getElementById("timer");
+        const timerLabel = document.getElementById("timerLabel");
+        const submitBtn = document.getElementById("submitBtn");
+        const audioUpload = document.getElementById("audioUpload");
+        const dictationAudio = document.getElementById("dictationAudio");
+        const comparisonDisplay = document.getElementById("comparisonDisplay");
+
+        // --- LEFT SIDEBAR: ATTEMPTED TESTS PANEL + 2-BOX PAST SCORECARD & ANALYSIS MODAL ---
+        function renderLeftAttemptedSidebar() {
+            const listEl = document.getElementById("leftAttemptedTestsList");
+            const countEl = document.getElementById("sidebarAttemptCount");
+            if (!listEl || !countEl) return;
+
+            countEl.textContent = testHistory.length;
+
+            if (testHistory.length === 0) {
+                listEl.innerHTML = `
+                    <div class="sidebar-empty-box">
+                        Abhi tak koi test attempt nahi kiya gaya hai.<br><br>Right side se koi bhi series folder kholein aur apna pehla dictation test dein!
+                    </div>
+                `;
+                return;
+            }
+
+            const cutoffs = getCategoryCutoffs();
+            let html = "";
+            for (let idx = testHistory.length - 1; idx >= 0; idx--) {
+                const item = testHistory[idx];
+                const errVal = parseFloat(item.errorPercent);
+                const passMark = errVal <= cutoffs.gradeD ? "✅" : "⚠️";
+                const dictSpeedText = item.dictationWpm ? `@ ${item.dictationWpm} WPM` : `${item.wpm} WPM`;
+                html += `
+                    <div class="sidebar-attempt-card">
+                        <div class="sac-title">${passMark} ${item.title || "Steno Passage"}</div>
+                        <div class="sac-date">🕒 ${item.date || ""}</div>
+                        <div class="sac-metrics">
+                            <span>Dictation: <strong>${dictSpeedText}</strong></span>
+                            <span>Error: <strong style="color:#dc2626;">${item.errorPercent}%</strong></span>
+                        </div>
+                        <button class="btn-view-past-score" onclick="openPastScorecard(${idx})">📄 View Scorecard &amp; Analysis</button>
+                    </div>
+                `;
+            }
+            listEl.innerHTML = html;
+        }
+
+        function openPastScorecard(historyIdx) {
+            const rec = testHistory[historyIdx];
+            if (!rec) return;
+
+            const cutoffs = getCategoryCutoffs();
+            const errVal = parseFloat(rec.errorPercent);
+            const isCPass = errVal <= cutoffs.gradeC;
+            const isDPass = errVal <= cutoffs.gradeD;
+
+            const matchingPassageIdx = passages.findIndex(p => p.title === rec.title);
+            const retakeActionBtn = matchingPassageIdx !== -1
+                ? `<button class="btn-main btn-retake" style="padding: 8px 16px; font-size: 13px;" onclick="closePastScorecardModal(); launchExamTest(${matchingPassageIdx});">🔄 Retake This Passage</button>`
+                : "";
+
+            const breakdownSection = (rec.omissionCount !== undefined)
+                ? `
+                    <div class="breakdown-grid" style="margin-top: 10px;">
+                        <div class="breakdown-item">
+                            <div class="breakdown-label">Omitted Words (1.0)</div>
+                            <div class="breakdown-val" style="color: #b45309;">${rec.omissionCount}</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="breakdown-label">Extra / Wrong (1.0)</div>
+                            <div class="breakdown-val" style="color: #dc2626;">${rec.additionCount}</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="breakdown-label">Half Mistakes (0.5)</div>
+                            <div class="breakdown-val" style="color: #2563eb;">${rec.halfMistakes}</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="breakdown-label">CAPS / Incomplete (1.0)</div>
+                            <div class="breakdown-val" style="color: #991b1b;">${rec.capsIncompleteCount || 0}</div>
+                        </div>
+                    </div>
+                `
+                : "";
+
+            // Resolve Master Text (either saved on record or looked up from passages)
+            const resolvedMasterText = rec.masterText || (matchingPassageIdx !== -1 ? passages[matchingPassageIdx].text : "Master passage text not stored for this older attempt.");
+            const resolvedComparisonHtml = rec.comparisonHtml
+                ? rec.comparisonHtml
+                : `<div style="font-size: 13.5px; color: #64748b; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px dashed #cbd5e1;">
+                    ℹ️ Word-by-word highlighted mistake analysis is saved automatically for all newly submitted tests. Retake this passage once to view full line-by-line highlights here!
+                   </div>`;
+
+            const dictMeta = rec.dictationWpm ? ` | <strong>Dictation Speed:</strong> ${rec.dictationWpm} WPM` : "";
+
+            const bodyEl = document.getElementById("pastScorecardBody");
+            bodyEl.innerHTML = `
+                <div class="candidate-scorecard-meta">
+                    <strong>Candidate:</strong> ${userProfile.name} ${userProfile.roll ? `(${userProfile.roll})` : ""} | 
+                    <strong>Category:</strong> ${userProfile.category}${dictMeta}<br>
+                    <strong>Test:</strong> ${rec.title} | <strong>Date:</strong> ${rec.date}
+                </div>
+
+                <div class="breakdown-grid">
+                    <div class="breakdown-item">
+                        <div class="breakdown-label">Dictation Speed</div>
+                        <div class="breakdown-val" style="color: #1e3a8a;">${rec.dictationWpm ? rec.dictationWpm + " WPM" : "—"}</div>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="breakdown-label">Net Typing Speed</div>
+                        <div class="breakdown-val" style="color: #0f172a;">${rec.wpm} WPM</div>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="breakdown-label">Error Percentage</div>
+                        <div class="breakdown-val" style="color: #dc2626;">${rec.errorPercent}%</div>
+                    </div>
+                    <div class="breakdown-item">
+                        <div class="breakdown-label">Accuracy</div>
+                        <div class="breakdown-val" style="color: #16a34a;">${rec.accuracy}%</div>
+                    </div>
+                </div>
+
+                ${breakdownSection}
+
+                <div class="grade-badges" style="margin-top: 8px; margin-bottom: 10px;">
+                    ${isCPass 
+                        ? `<span class="badge-pass">Grade C (${userProfile.category} ≤ ${cutoffs.gradeC}%): QUALIFIED ✅</span>` 
+                        : `<span class="badge-fail">Grade C (${userProfile.category} ≤ ${cutoffs.gradeC}%): NOT QUALIFIED ❌</span>`}
+                    ${isDPass 
+                        ? `<span class="badge-pass">Grade D (${userProfile.category} ≤ ${cutoffs.gradeD}%): QUALIFIED ✅</span>` 
+                        : `<span class="badge-fail">Grade D (${userProfile.category} ≤ ${cutoffs.gradeD}%): NOT QUALIFIED ❌</span>`}
+                </div>
+
+                <div class="legend" style="background: #f8fafc; padding: 7px 12px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <span class="correct">Green = Correct</span> | 
+                    <span class="half">Blue = Half Mistake (0.5)</span> | 
+                    <span class="full-single">Red Bold = Full Mistake (1.0)</span> | 
+                    <span class="missed">[Yellow] = Omitted (1.0)</span> | 
+                    <span class="extra">Red Strike = Extra/Wrong (1.0)</span>
+                </div>
+
+                <!-- 2-BOX SIDE-BY-SIDE COMPARISON -->
+                <div class="dual-analysis-grid">
+                    <div class="analysis-pane">
+                        <div class="analysis-pane-header pane-left-hdr">🔍 Left: Your Evaluated Transcription (Mistake Analysis)</div>
+                        <div class="analysis-pane-body">${resolvedComparisonHtml}</div>
+                    </div>
+                    <div class="analysis-pane">
+                        <div class="analysis-pane-header pane-right-hdr">📖 Right: Official Master Passage (Clean Text)</div>
+                        <div class="analysis-pane-body">${resolvedMasterText}</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                    ${retakeActionBtn}
+                    <button class="btn-backup" onclick="closePastScorecardModal()">Done</button>
+                </div>
+            `;
+            document.getElementById("pastScorecardModal").style.display = "flex";
+        }
+
+        function closePastScorecardModal() {
+            document.getElementById("pastScorecardModal").style.display = "none";
+        }
+
+        function toggleCleanMasterPassage() {
+            const box = document.getElementById("cleanMasterBox");
+            const btn = document.getElementById("toggleMasterBtn");
+            if (box.style.display === "block") {
+                box.style.display = "none";
+                btn.textContent = "📖 Show Clean Master Passage";
+            } else {
+                box.innerHTML = `<div style="font-size:12px; font-weight:800; color:#0f766e; text-transform:uppercase; margin-bottom:6px;">📖 Official Master Passage (Clean Text):</div>${originalPassage}`;
+                box.style.display = "block";
+                btn.textContent = "🙈 Hide Master Passage";
+            }
+        }
+
+        function exportHistoryCSV() {
+            if (testHistory.length === 0) {
+                alert("No test attempts available to export yet!");
+                return;
+            }
+            const cutoffs = getCategoryCutoffs();
+            let csvRows = [
+                ["Date & Time", "Test Name", "Dictation WPM", "Net Typing WPM", "Error %", "Accuracy %", `Grade C (<=${cutoffs.gradeC}%)`, `Grade D (<=${cutoffs.gradeD}%)`].join(",")
+            ];
+
+            testHistory.forEach(r => {
+                const errVal = parseFloat(r.errorPercent);
+                const cStat = errVal <= cutoffs.gradeC ? "Qualified" : "Not Qualified";
+                const dStat = errVal <= cutoffs.gradeD ? "Qualified" : "Not Qualified";
+                const safeTitle = `"${(r.title || "").replace(/"/g, '""')}"`;
+                const safeDate = `"${(r.date || "").replace(/"/g, '""')}"`;
+                csvRows.push([safeDate, safeTitle, r.dictationWpm || "", r.wpm, r.errorPercent, r.accuracy, cStat, dStat].join(","));
+            });
+
+            const csvString = "\uFEFF" + csvRows.join("\n");
+            const blob = new Blob([csvString], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `StenoBook_Performance_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function changeAdminPassword() {
+            const input = document.getElementById("newAdminPassInput");
+            const newPass = input.value.trim();
+            if (newPass.length < 4) {
+                alert("Please enter a password with at least 4 characters!");
+                return;
+            }
+            adminPassword = newPass;
+            localStorage.setItem("stenoAdminPassV1", adminPassword);
+            input.value = "";
+            alert("Admin password updated successfully! Remember your new password.");
+        }
+
+        function showShortcutFeedback(msg) {
+            const toast = document.getElementById("shortcutToast");
+            toast.textContent = msg;
+            clearTimeout(toast._hideTimer);
+            toast._hideTimer = setTimeout(() => { toast.textContent = ""; }, 1800);
+        }
+
+        document.addEventListener("keydown", function(e) {
+            const examVisible = document.getElementById("examWorkspaceScreen").style.display === "block";
+            if (!examVisible) return;
+
+            if (e.key === "Escape") {
+                e.preventDefault();
+                if (!dictationAudio.src) {
+                    showShortcutFeedback("⚠️ Load audio first!");
+                    return;
+                }
+                if (dictationAudio.paused) {
+                    dictationAudio.play();
+                    showShortcutFeedback("▶️ Playing Audio");
+                } else {
+                    dictationAudio.pause();
+                    showShortcutFeedback("⏸️ Paused Audio");
+                }
+            } else if (e.key === "F1") {
+                e.preventDefault();
+                if (!dictationAudio.src) return;
+                dictationAudio.currentTime = Math.max(0, dictationAudio.currentTime - 5);
+                showShortcutFeedback("⏪ Rewound 5s");
+            } else if (e.key === "F2") {
+                e.preventDefault();
+                if (!dictationAudio.src) return;
+                dictationAudio.currentTime = Math.min(dictationAudio.duration || dictationAudio.currentTime + 5, dictationAudio.currentTime + 5);
+                showShortcutFeedback("⏩ Forwarded 5s");
+            }
+        });
+
+        function showScreen(screenId) {
+            document.getElementById("homeHubScreen").style.display = screenId === "homeHubScreen" ? "block" : "none";
+            document.getElementById("seriesListScreen").style.display = screenId === "seriesListScreen" ? "block" : "none";
+            document.getElementById("examWorkspaceScreen").style.display = screenId === "examWorkspaceScreen" ? "block" : "none";
+            document.getElementById("examOnlyHeaderTools").style.display = screenId === "examWorkspaceScreen" ? "flex" : "none";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function goHomeScreen() {
+            clearInterval(timerInterval);
+            dictationAudio.pause();
+            isDrillMode = false;
+            isReadingPhase = false;
+            renderLeftAttemptedSidebar();
+            renderBigSeriesCards();
+            updateAnalyticsDashboard();
+            showScreen("homeHubScreen");
+        }
+
+        function setListProgressFilter(filterMode) {
+            listProgressFilter = filterMode;
+            document.getElementById("lfpAll").classList.toggle("active-lfp", filterMode === "ALL");
+            document.getElementById("lfpNew").classList.toggle("active-lfp", filterMode === "UNATTEMPTED");
+            document.getElementById("lfpDone").classList.toggle("active-lfp", filterMode === "ATTEMPTED");
+            renderSeriesListItems();
+        }
+
+        function getBestAttemptForTitle(title) {
+            const matches = testHistory.filter(h => h.title === title);
+            if (matches.length === 0) return null;
+            let bestAcc = 0;
+            let bestWpm = 0;
+            matches.forEach(m => {
+                const a = parseFloat(m.accuracy) || 0;
+                const w = parseFloat(m.wpm) || 0;
+                if (a >= bestAcc) {
+                    bestAcc = a;
+                    bestWpm = w;
+                }
+            });
+            return { count: matches.length, bestAcc: bestAcc.toFixed(2), bestWpm };
+        }
+
+        function openSeriesPage(catName) {
+            selectedCategory = catName;
+            listProgressFilter = "ALL";
+            document.getElementById("lfpAll").classList.add("active-lfp");
+            document.getElementById("lfpNew").classList.remove("active-lfp");
+            document.getElementById("lfpDone").classList.remove("active-lfp");
+
+            const langLabel = currentLang === "english" ? "🇬🇧 ENGLISH STENOGRAPHY" : "🇮🇳 HINDI STENOGRAPHY";
+            document.getElementById("seriesListLangTag").textContent = langLabel;
+            document.getElementById("seriesListHeading").textContent = 
+                catName === "ALL" ? "All Dictation Tests" : `${catName} — Dictation Series`;
+
+            renderSeriesListItems();
+            showScreen("seriesListScreen");
+        }
+
+        function renderSeriesListItems() {
+            let filteredTests = passages
+                .map((p, globalIdx) => ({ ...p, globalIdx, attemptStats: getBestAttemptForTitle(p.title) }))
+                .filter(p => p.lang === currentLang && (selectedCategory === "ALL" || (p.category || "General") === selectedCategory));
+
+            if (listProgressFilter === "UNATTEMPTED") {
+                filteredTests = filteredTests.filter(t => !t.attemptStats);
+            } else if (listProgressFilter === "ATTEMPTED") {
+                filteredTests = filteredTests.filter(t => !!t.attemptStats);
+            }
+
+            const container = document.getElementById("dictationCardsListContainer");
+            if (filteredTests.length === 0) {
+                container.innerHTML = `
+                    <div class="card-panel" style="text-align: center; padding: 35px 20px;">
+                        <div style="font-size: 32px; margin-bottom: 8px;">📭</div>
+                        <div style="font-size: 16px; font-weight: bold; color: #334155;">No dictations found under this filter.</div>
+                        <div style="font-size: 13px; color: #64748b; margin-top: 5px;">Switch filter tabs above or add new passages via Admin Panel on Home.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = "";
+            filteredTests.forEach((t, idx) => {
+                const wordCount = t.text.trim().split(/\s+/).length;
+                const mins = Math.round((t.time || 2400) / 60);
+                const audioTag = t.audioUrl 
+                    ? `<span class="dic-tag" style="background:#dcfce7; color:#166534;">🎧 Linked Audio Ready</span>` 
+                    : `<span class="dic-tag">📁 Use Local Audio</span>`;
+
+                const statusBadge = t.attemptStats
+                    ? `<span class="dic-status-done">✅ Attempted (${t.attemptStats.count}x) • Best: ${t.attemptStats.bestAcc}% (${t.attemptStats.bestWpm} WPM)</span>`
+                    : `<span class="dic-status-new">🆕 Unattempted</span>`;
+
+                container.innerHTML += `
+                    <div class="dictation-item-card">
+                        <div>
+                            <div style="font-size: 16px; font-weight: 800; color: #0f172a;">#${idx + 1}. ${t.title}</div>
+                            <div class="dic-meta">
+                                ${statusBadge}
+                                <span class="dic-tag">📝 ${wordCount} Words</span>
+                                <span class="dic-tag">⏱️ ${mins} Mins</span>
+                                <span class="dic-tag">📂 ${t.category || "General"}</span>
+                                ${audioTag}
+                            </div>
+                        </div>
+                        <button class="btn-start-dictation" onclick="launchExamTest(${t.globalIdx})">${t.attemptStats ? "Retake Test ▶" : "Start Test ▶"}</button>
+                    </div>
+                `;
+            });
+        }
+
+        function backToSeriesList() {
+            clearInterval(timerInterval);
+            dictationAudio.pause();
+            if (isDrillMode) {
+                goHomeScreen();
+            } else {
+                openSeriesPage(selectedCategory);
+            }
+        }
+
+        function launchExamTest(globalIdx) {
+            activeTestObj = passages[globalIdx];
+            isDrillMode = false;
+            currentLang = activeTestObj.lang || currentLang;
+            document.getElementById("backFromExamBtn").textContent = "← Back to Dictation List";
+            document.getElementById("activeExamTestBanner").textContent = activeTestObj.title;
+            document.getElementById("hindiFontBox").style.display = currentLang === "hindi" ? "block" : "none";
+
+            const defaultMins = activeTestObj.time ? Math.round(activeTestObj.time / 60) : (currentLang === "english" ? 40 : 55);
+            const durSelect = document.getElementById("durationSelect");
+            if ([...durSelect.options].some(o => parseInt(o.value) === defaultMins)) {
+                durSelect.value = defaultMins;
+            } else {
+                durSelect.value = currentLang === "english" ? "40" : "55";
+            }
+
+            if (currentLang === "hindi") {
+                applyHindiFont();
+            } else {
+                typingBox.classList.remove("font-mangal", "font-krutidev");
+                comparisonDisplay.classList.remove("font-mangal", "font-krutidev");
+            }
+
+            resetTest();
+            showScreen("examWorkspaceScreen");
+        }
+
+        function renderBigSeriesCards() {
+            const container = document.getElementById("bigSeriesCardsContainer");
+            const langPassages = passages.filter(p => p.lang === currentLang);
+            
+            let html = "";
+            categoriesList.forEach(cat => {
+                const count = langPassages.filter(p => (p.category || "General") === cat).length;
+                const meta = categoryMeta[cat] || { icon: "📁", desc: `Practice dictations & mock transcription passages under ${cat}.` };
+                html += `
+                    <div class="big-series-card" onclick="openSeriesPage('${cat.replace(/'/g, "\\'")}')">
+                        <div>
+                            <div class="bsc-top">
+                                <div class="bsc-icon">${meta.icon}</div>
+                                <span class="bsc-badge">${count} ${count === 1 ? "Dictation" : "Dictations"}</span>
+                            </div>
+                            <div class="bsc-title">${cat}</div>
+                            <div class="bsc-desc">${meta.desc}</div>
+                        </div>
+                        <div class="bsc-footer">
+                            <span>Open Dictation Folder</span>
+                            <span>→</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                <div class="big-series-card" onclick="openSeriesPage('ALL')">
+                    <div>
+                        <div class="bsc-top">
+                            <div class="bsc-icon">📚</div>
+                            <span class="bsc-badge">${langPassages.length} Total</span>
+                        </div>
+                        <div class="bsc-title">All ${currentLang === "english" ? "English" : "Hindi"} Dictations</div>
+                        <div class="bsc-desc">View all available dictation passages across every series in one combined list.</div>
+                    </div>
+                    <div class="bsc-footer">
+                        <span>Browse All Tests</span>
+                        <span>→</span>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = html;
+        }
+
+        function syncAdminCategoryDropdown() {
+            const catSelect = document.getElementById("newTestCategory");
+            const editCatSelect = document.getElementById("editTestCategory");
+            catSelect.innerHTML = "";
+            editCatSelect.innerHTML = "";
+
+            categoriesList.forEach(cat => {
+                const opt1 = document.createElement("option");
+                opt1.value = cat;
+                opt1.textContent = cat;
+                if (cat === "General") opt1.selected = true;
+                catSelect.appendChild(opt1);
+
+                const opt2 = document.createElement("option");
+                opt2.value = cat;
+                opt2.textContent = cat;
+                editCatSelect.appendChild(opt2);
+            });
+
+            const chipList = document.getElementById("adminCategoriesList");
+            chipList.innerHTML = "";
+            categoriesList.forEach((cat, idx) => {
+                const isProtectedGeneral = cat === "General";
+                chipList.innerHTML += `
+                    <span class="cat-chip">
+                        ${cat}
+                        ${!isProtectedGeneral ? `
+                            <button class="cat-chip-edit" title="Rename category" onclick="renameCategory(${idx})">✏️</button>
+                            <button class="cat-chip-del" title="Delete category" onclick="deleteCategory(${idx})">×</button>
+                        ` : `<span style="font-size:10px; color:#64748b;">(Default)</span>`}
+                    </span>
+                `;
+            });
+        }
+
+        function addCustomCategory() {
+            const input = document.getElementById("newCustomCategoryName");
+            const val = input.value.trim();
+            if (!val) {
+                alert("Please type a category name first!");
+                return;
+            }
+            if (categoriesList.some(c => c.toLowerCase() === val.toLowerCase())) {
+                alert("This category already exists!");
+                return;
+            }
+            categoriesList.push(val);
+            localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
+            input.value = "";
+            syncAdminCategoryDropdown();
+            renderBigSeriesCards();
+            alert(`Category "${val}" added! It is now visible as a big series card on the Home screen.`);
+        }
+
+        function renameCategory(idx) {
+            const oldName = categoriesList[idx];
+            const newNameRaw = prompt(`Rename category "${oldName}" to:`, oldName);
+            if (newNameRaw === null) return;
+            const newName = newNameRaw.trim();
+            if (!newName || newName === oldName) return;
+
+            if (categoriesList.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase())) {
+                alert("Another category with this name already exists!");
+                return;
+            }
+
+            categoriesList[idx] = newName;
+            passages.forEach(p => {
+                if (p.category === oldName) p.category = newName;
+            });
+
+            localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
+            localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+            if (selectedCategory === oldName) selectedCategory = newName;
+
+            syncAdminCategoryDropdown();
+            renderBigSeriesCards();
+            renderAdminList();
+            alert(`Category renamed from "${oldName}" to "${newName}"!`);
+        }
+
+        function deleteCategory(idx) {
+            const removed = categoriesList[idx];
+            if (removed === "General") return;
+            if (confirm(`Delete category "${removed}"? (All passages inside it will safely move to General)`)) {
+                passages.forEach(p => {
+                    if (p.category === removed) p.category = "General";
+                });
+                categoriesList.splice(idx, 1);
+                localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
+                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+                if (selectedCategory === removed) selectedCategory = "ALL";
+                syncAdminCategoryDropdown();
+                renderBigSeriesCards();
+                renderAdminList();
+            }
+        }
+
+        function openEditTestModal(index) {
+            const p = passages[index];
+            if (!p) return;
+            syncAdminCategoryDropdown();
+            document.getElementById("editTestIndex").value = index;
+            document.getElementById("editTestLang").value = p.lang || "english";
+            document.getElementById("editTestCategory").value = p.category || "General";
+            document.getElementById("editTestTime").value = Math.round((p.time || 2400) / 60);
+            document.getElementById("editTestTitle").value = p.title || "";
+            document.getElementById("editTestAudioUrl").value = p.audioUrl || "";
+            document.getElementById("editTestText").value = p.text || "";
+            document.getElementById("editTestModal").style.display = "flex";
+        }
+
+        function closeEditTestModal() {
+            document.getElementById("editTestModal").style.display = "none";
+        }
+
+        function saveEditedPassage() {
+            const index = parseInt(document.getElementById("editTestIndex").value);
+            const lang = document.getElementById("editTestLang").value;
+            const category = document.getElementById("editTestCategory").value;
+            const mins = parseInt(document.getElementById("editTestTime").value) || 40;
+            const title = document.getElementById("editTestTitle").value.trim();
+            const rawAudio = document.getElementById("editTestAudioUrl").value.trim();
+            const text = document.getElementById("editTestText").value.trim();
+
+            if (!title || !text) {
+                alert("Test Title and Master Passage cannot be empty!");
+                return;
+            }
+
+            passages[index] = {
+                lang: lang,
+                category: category,
+                title: title,
+                time: mins * 60,
+                audioUrl: normalizeAudioUrl(rawAudio),
+                text: text
+            };
+
+            localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+            closeEditTestModal();
+            renderBigSeriesCards();
+            renderAdminList();
+            alert("Test updated successfully!");
+        }
+
+        function normalizeAudioUrl(url) {
+            if (!url) return "";
+            const trimmed = url.trim();
+            const driveMatch = trimmed.match(/drive\.google\.com\/file\/d\/([^\/]+)/);
+            if (driveMatch && driveMatch[1]) {
+                return `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+            }
+            return trimmed;
+        }
+
+        function startWeakWordsDrill() {
+            const entries = Object.entries(weakWordsMap)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 12)
+                .map(e => e[0]);
+
+            let drillWordsPool = entries.length > 0 
+                ? entries 
+                : ["Parliament", "Honourable", "Government", "Department", "Employment", "Constitution", "Secretary", "Committee"];
+
+            let drillSequence = [];
+            for (let round = 0; round < 4; round++) {
+                const shuffled = [...drillWordsPool].sort(() => Math.random() - 0.5);
+                drillSequence.push(...shuffled);
+            }
+            const drillText = drillSequence.join(" ");
+
+            clearInterval(timerInterval);
+            timerStarted = false;
+            isReadingPhase = false;
+            isDrillMode = true;
+            backspaceCount = 0;
+
+            initialTime = 120;
+            totalSeconds = 120;
+            originalPassage = drillText;
+            currentTestTitle = "⚡ 2-Min Weak Words Rapid Drill";
+
+            showScreen("examWorkspaceScreen");
+            document.getElementById("backFromExamBtn").textContent = "← Back to Home";
+            document.getElementById("activeExamTestBanner").textContent = currentTestTitle;
+            document.getElementById("readingBanner").style.display = "none";
+            document.getElementById("drillBanner").style.display = "flex";
+            const promptBox = document.getElementById("drillPromptBox");
+            promptBox.style.display = "block";
+            promptBox.innerHTML = `<strong>Drill Target Words (Type accurately):</strong><br>${drillText}`;
+
+            timerLabel.textContent = "Drill Time:";
+            updateTimerDisplay();
+            typingBox.value = "";
+            typingBox.disabled = false;
+            typingBox.placeholder = "Type the drill words shown in the pink box above... Timer starts on first keystroke!";
+            typingBox.focus();
+            document.getElementById("liveWordCount").textContent = "0";
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+            document.getElementById("resultBox").style.display = "none";
+            document.getElementById("cleanMasterBox").style.display = "none";
+        }
+
+        function getCategoryCutoffs() {
+            if (userProfile.category === "UR") {
+                return { gradeC: 5.0, gradeD: 7.0 };
+            }
+            return { gradeC: 7.0, gradeD: 10.0 };
+        }
+
+        function openProfileModal() {
+            document.getElementById("profName").value = userProfile.name || "";
+            document.getElementById("profRoll").value = userProfile.roll || "";
+            document.getElementById("profCategory").value = userProfile.category || "UR";
+            document.getElementById("profileModal").style.display = "flex";
+        }
+
+        function closeProfileModal() {
+            document.getElementById("profileModal").style.display = "none";
+        }
+
+        function saveProfile() {
+            const nameVal = document.getElementById("profName").value.trim() || "Aspirant";
+            const rollVal = document.getElementById("profRoll").value.trim();
+            const catVal = document.getElementById("profCategory").value;
+
+            userProfile = { name: nameVal, roll: rollVal, category: catVal };
+            localStorage.setItem("stenoUserProfileV1", JSON.stringify(userProfile));
+            closeProfileModal();
+            updateProfileUI();
+            updateAnalyticsDashboard();
+        }
+
+        function updateProfileUI() {
+            const modeText = currentLang === "english" ? "English Transcription" : "Hindi Transcription";
+            const rollPart = userProfile.roll ? ` | Roll: ${userProfile.roll}` : "";
+            document.getElementById("headerCandidateInfo").textContent = 
+                `Candidate: ${userProfile.name}${rollPart} | Category: ${userProfile.category} | Mode: ${modeText}`;
+
+            const cutoffs = getCategoryCutoffs();
+            const targetAccC = 100 - cutoffs.gradeC;
+            document.getElementById("graphCutOffNote").textContent = 
+                `${targetAccC}% accuracy = ${cutoffs.gradeC}% mistakes, the SSC Grade C limit for ${userProfile.category} candidates`;
+            document.getElementById("thGradeC").textContent = `Grade C (≤${cutoffs.gradeC}%)`;
+            document.getElementById("thGradeD").textContent = `Grade D (≤${cutoffs.gradeD}%)`;
+        }
+
+        function exportBackupData() {
+            const backupPayload = {
+                version: "stenobook-backup-v3",
+                exportedAt: new Date().toISOString(),
+                adminPassword: adminPassword,
+                categoriesList: categoriesList,
+                passages: passages,
+                testHistory: testHistory,
+                examGoal: examGoal,
+                userProfile: userProfile,
+                weakWordsMap: weakWordsMap
+            };
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `StenoBook_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importBackupData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.adminPassword) {
+                        adminPassword = data.adminPassword;
+                        localStorage.setItem("stenoAdminPassV1", adminPassword);
+                    }
+                    if (data.categoriesList) {
+                        categoriesList = data.categoriesList;
+                        localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
+                    }
+                    if (data.passages) {
+                        passages = data.passages;
+                        localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+                    }
+                    if (data.testHistory) {
+                        testHistory = data.testHistory;
+                        localStorage.setItem("stenoHistoryV2", JSON.stringify(testHistory));
+                    }
+                    if (data.examGoal) {
+                        examGoal = data.examGoal;
+                        localStorage.setItem("stenoExamGoalV1", JSON.stringify(examGoal));
+                    }
+                    if (data.userProfile) {
+                        userProfile = data.userProfile;
+                        localStorage.setItem("stenoUserProfileV1", JSON.stringify(userProfile));
+                    }
+                    if (data.weakWordsMap) {
+                        weakWordsMap = data.weakWordsMap;
+                        localStorage.setItem("stenoWeakWordsV1", JSON.stringify(weakWordsMap));
+                    }
+                    updateProfileUI();
+                    initExamGoal();
+                    syncAdminCategoryDropdown();
+                    renderLeftAttemptedSidebar();
+                    renderBigSeriesCards();
+                    renderAdminList();
+                    updateAnalyticsDashboard();
+                    alert("Backup restored successfully!");
+                } catch (err) {
+                    alert("Invalid backup file. Please select a valid .json backup file.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function renderWeakWords() {
+            const container = document.getElementById("weakWordsContainer");
+            const entries = Object.entries(weakWordsMap)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            if (entries.length === 0) {
+                container.innerHTML = `<span style="font-size: 13px; color: #94a3b8;">No repeated errors logged yet. Attempt tests to build your weak-word list (or click the red Drill button for common tricky words)!</span>`;
+                return;
+            }
+            container.innerHTML = "";
+            entries.forEach(([word, count]) => {
+                container.innerHTML += `<span class="weak-word-pill">${word}<span class="weak-count">${count}x</span></span>`;
+            });
+        }
+
+        function initExamGoal() {
+            document.getElementById("targetExamName").value = examGoal.name || "SSC Stenographer Grade C & D";
+            document.getElementById("targetExamDate").value = examGoal.date || "";
+            renderCountdownWidget();
+        }
+
+        function saveExamGoal() {
+            examGoal = {
+                name: document.getElementById("targetExamName").value,
+                date: document.getElementById("targetExamDate").value
+            };
+            localStorage.setItem("stenoExamGoalV1", JSON.stringify(examGoal));
+            renderCountdownWidget();
+        }
+
+        function renderCountdownWidget() {
+            const display = document.getElementById("countdownDisplay");
+            const sub = document.getElementById("countdownSubText");
+            const badge = document.getElementById("readinessBadge");
+
+            if (!examGoal.date) {
+                display.textContent = "Set Target Exam Date";
+                sub.textContent = `Target: ${examGoal.name}`;
+            } else {
+                const target = new Date(examGoal.date + "T09:00:00");
+                const today = new Date();
+                const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+                if (diffDays > 0) {
+                    display.textContent = `${diffDays} Days Left`;
+                    sub.textContent = `${examGoal.name} (${target.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })})`;
+                } else if (diffDays === 0) {
+                    display.textContent = "Exam Day Today! 🎯";
+                    sub.textContent = examGoal.name;
+                } else {
+                    display.textContent = "Exam Completed";
+                    sub.textContent = "Select next exam date above";
+                }
+            }
+
+            if (testHistory.length === 0) {
+                badge.textContent = "Readiness Score: Attempt 1st test to calculate";
+            } else {
+                const recent = testHistory.slice(-10);
+                const avgAcc = recent.reduce((s, r) => s + parseFloat(r.accuracy), 0) / recent.length;
+                const cutoffs = getCategoryCutoffs();
+                const targetAcc = 100 - cutoffs.gradeC;
+                const readiness = Math.min(100, Math.round((avgAcc / targetAcc) * 100));
+                badge.textContent = `Readiness Score: ${readiness}% (for ${userProfile.category} Grade C)`;
+            }
+        }
+
+        function startReadingTime() {
+            isDrillMode = false;
+            resetTest();
+            isReadingPhase = true;
+            totalSeconds = 600;
+            timerLabel.textContent = "Reading Time:";
+            typingBox.disabled = true;
+            typingBox.placeholder = "Reading Time Active (10:00)... Read your shorthand copy now. Typing box will unlock automatically.";
+            document.getElementById("readingBanner").style.display = "flex";
+            updateTimerDisplay();
+
+            timerInterval = setInterval(function() {
+                totalSeconds--;
+                updateTimerDisplay();
+                if (totalSeconds <= 0) {
+                    finishReadingAndStartTyping();
+                }
+            }, 1000);
+        }
+
+        function finishReadingAndStartTyping() {
+            clearInterval(timerInterval);
+            isReadingPhase = false;
+            document.getElementById("readingBanner").style.display = "none";
+            timerLabel.textContent = "Time Left:";
+            const mins = parseInt(document.getElementById("durationSelect").value);
+            initialTime = mins * 60;
+            totalSeconds = initialTime;
+            updateTimerDisplay();
+
+            typingBox.disabled = false;
+            typingBox.placeholder = "Start typing your transcription now...";
+            typingBox.focus();
+            timerStarted = true;
+            startTimer();
+        }
+
+        function applyDurationChange() {
+            if (isDrillMode) return;
+            const mins = parseInt(document.getElementById("durationSelect").value);
+            initialTime = mins * 60;
+            totalSeconds = initialTime;
+            if (!timerStarted && !isReadingPhase) {
+                updateTimerDisplay();
+            }
+        }
+
+        function updateDictationSpeed() {
+            const baseWpm = parseFloat(document.getElementById("baseAudioWpm").value);
+            const targetWpm = parseFloat(document.getElementById("targetWpmSelect").value);
+            const rate = targetWpm / baseWpm;
+            dictationAudio.playbackRate = rate;
+            document.getElementById("playbackRateBadge").textContent = rate.toFixed(2) + "x";
+        }
+
+        function getFilteredHistory() {
+            const filter = document.getElementById("trendFilter").value;
+            const now = Date.now();
+            const dayMs = 24 * 60 * 60 * 1000;
+
+            const countMap = { "last10": 10, "last20": 20, "last50": 50 };
+            if (countMap[filter]) return testHistory.slice(-countMap[filter]);
+
+            const daysMap = {
+                "month1": 30, "month2": 60, "month3": 90, "month4": 120,
+                "month6": 180, "month8": 240, "year1": 365
+            };
+            if (daysMap[filter]) {
+                return testHistory.filter(r => (now - (r.timestamp || now)) <= daysMap[filter] * dayMs);
+            }
+            return testHistory;
+        }
+
+        function drawAccuracyChart(data) {
+            const canvas = document.getElementById("accuracyChart");
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width;
+            const H = canvas.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const padLeft = 55, padRight = 35, padTop = 25, padBottom = 35;
+            const chartW = W - padLeft - padRight;
+            const chartH = H - padTop - padBottom;
+
+            const cutoffs = getCategoryCutoffs();
+            const targetAcc = 100 - cutoffs.gradeC;
+
+            let minAcc = 88;
+            if (data.length > 0) {
+                const lowest = Math.min(...data.map(d => parseFloat(d.accuracy)));
+                if (lowest < 88) minAcc = Math.max(0, Math.floor(lowest / 10) * 10);
+            }
+            const maxAcc = 100;
+
+            function getY(val) {
+                return padTop + chartH - ((val - minAcc) / (maxAcc - minAcc)) * chartH;
+            }
+
+            ctx.font = "12px Segoe UI, Arial";
+            ctx.fillStyle = "#64748b";
+            ctx.textAlign = "right";
+            const steps = 5;
+            for (let s = 0; s <= steps; s++) {
+                const val = minAcc + ((maxAcc - minAcc) / steps) * s;
+                const y = getY(val);
+                ctx.strokeStyle = "#f1f5f9";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(W - padRight, y);
+                ctx.stroke();
+                ctx.fillText(Math.round(val) + "%", padLeft - 10, y + 4);
+            }
+
+            if (targetAcc >= minAcc) {
+                const yTarget = getY(targetAcc);
+                ctx.save();
+                ctx.strokeStyle = "#d97706";
+                ctx.lineWidth = 1.8;
+                ctx.setLineDash([6, 5]);
+                ctx.beginPath();
+                ctx.moveTo(padLeft, yTarget);
+                ctx.lineTo(W - padRight, yTarget);
+                ctx.stroke();
+                ctx.restore();
+
+                ctx.fillStyle = "#d97706";
+                ctx.font = "bold 12px Segoe UI, Arial";
+                ctx.textAlign = "right";
+                ctx.fillText(targetAcc + "%", W - padRight, yTarget - 6);
+            }
+
+            if (data.length === 0) {
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "15px Segoe UI, Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("No attempts found in this selected filter. Submit a test to view your trend!", W / 2, H / 2);
+                return;
+            }
+
+            const points = data.map((d, i) => {
+                const x = data.length === 1 
+                    ? padLeft + chartW / 2 
+                    : padLeft + (i / (data.length - 1)) * chartW;
+                const y = getY(parseFloat(d.accuracy));
+                return { x, y, label: d.shortDate || d.date.split(" ")[0], acc: d.accuracy };
+            });
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, padTop + chartH);
+            points.forEach(p => ctx.lineTo(p.x, p.y));
+            ctx.lineTo(points[points.length - 1].x, padTop + chartH);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(14, 165, 233, 0.12)";
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.strokeStyle = "#0284c7";
+            ctx.lineWidth = 2.5;
+            points.forEach((p, idx) => {
+                if (idx === 0) ctx.moveTo(p.x, p.y);
+                else ctx.lineTo(p.x, p.y);
+            });
+            ctx.stroke();
+
+            const labelStep = Math.ceil(points.length / 12);
+            points.forEach((p, idx) => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = "#0284c7";
+                ctx.stroke();
+
+                if (idx % labelStep === 0 || idx === points.length - 1) {
+                    ctx.fillStyle = "#64748b";
+                    ctx.font = "12px Segoe UI, Arial";
+                    ctx.textAlign = "center";
+                    ctx.fillText(p.label, p.x, H - 10);
+                }
+            });
+        }
+
+        // --- OPTION A: REAL DICTATION SPEED LADDER (UNLOCKS BY QUALIFIED DICTATION WPM) ---
+        function updateSpeedLadder() {
+            const milestones = [80, 90, 100, 110, 120, 140, 160];
+            const container = document.getElementById("ladderStepsContainer");
+            const cutoffs = getCategoryCutoffs();
+
+            // Find all dictation WPMs where user qualified within Grade D cutoff
+            const qualifiedSpeeds = testHistory
+                .filter(r => r.dictationWpm && parseFloat(r.errorPercent) <= cutoffs.gradeD)
+                .map(r => parseInt(r.dictationWpm));
+
+            const highestQualifiedWpm = qualifiedSpeeds.length > 0 ? Math.max(...qualifiedSpeeds) : 0;
+
+            let activeMilestone = 0;
+            milestones.forEach(m => {
+                if (highestQualifiedWpm >= m) activeMilestone = m;
+            });
+
+            document.getElementById("ladderCurrentLabel").textContent =
+                activeMilestone > 0 ? `${activeMilestone} WPM Qualified 🏆` : "80 WPM Target";
+
+            document.getElementById("ladderHintText").textContent =
+                `Pass a dictation within Grade D limit (≤${cutoffs.gradeD}% error) to unlock each speed milestone:`;
+
+            container.innerHTML = "";
+            milestones.forEach(m => {
+                let cls = "ladder-box";
+                let icon = "🔒";
+                if (m === activeMilestone && activeMilestone > 0) {
+                    cls += " current-step";
+                    icon = "🏆";
+                } else if (highestQualifiedWpm >= m) {
+                    cls += " unlocked";
+                    icon = "✅";
+                }
+                container.innerHTML += `<div class="${cls}">${icon}<br>${m}</div>`;
+            });
+        }
+
+        function updateAnalyticsDashboard() {
+            const filterSelect = document.getElementById("trendFilter");
+            const filterLabel = filterSelect.options[filterSelect.selectedIndex].text.toLowerCase();
+            const filtered = getFilteredHistory();
+            drawAccuracyChart(filtered);
+            renderLeftAttemptedSidebar();
+
+            document.getElementById("cardTotalAttempts").textContent = testHistory.length;
+            document.getElementById("cardAvgAccSub").textContent = `${filtered.length} tests (${filterLabel})`;
+
+            if (filtered.length > 0) {
+                const avgAcc = (filtered.reduce((sum, r) => sum + parseFloat(r.accuracy), 0) / filtered.length).toFixed(2);
+                const bestAcc = Math.max(...filtered.map(r => parseFloat(r.accuracy))).toFixed(2);
+                const avgWpm = (filtered.reduce((sum, r) => sum + parseFloat(r.wpm), 0) / filtered.length).toFixed(1);
+
+                document.getElementById("cardAvgAcc").textContent = avgAcc + "%";
+                document.getElementById("cardBestAcc").textContent = bestAcc + "%";
+                document.getElementById("cardAvgWpm").textContent = avgWpm + " WPM";
+            } else {
+                document.getElementById("cardAvgAcc").textContent = "—";
+                document.getElementById("cardBestAcc").textContent = "—";
+                document.getElementById("cardAvgWpm").textContent = "—";
+            }
+
+            updateSpeedLadder();
+            renderCountdownWidget();
+            renderWeakWords();
+
+            const now = Date.now();
+            const dayMs = 24 * 60 * 60 * 1000;
+            const weekCount = testHistory.filter(r => (now - (r.timestamp || now)) <= 7 * dayMs).length;
+            const monthCount = testHistory.filter(r => (now - (r.timestamp || now)) <= 30 * dayMs).length;
+            document.getElementById("cardThisWeek").textContent = weekCount + (weekCount === 1 ? " test" : " tests");
+            document.getElementById("cardLast30").textContent = monthCount + " in the last 30 days";
+
+            const uniqueDays = [...new Set(testHistory.map(r => new Date(r.timestamp || now).toDateString()))];
+            document.getElementById("cardStreak").textContent = uniqueDays.length + (uniqueDays.length === 1 ? " day" : " days");
+
+            renderHistoryTable(filtered);
+        }
+
+        function renderHistoryTable(dataToShow) {
+            const tbody = document.getElementById("historyTableBody");
+            if (dataToShow.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #64748b;">No tests found for the selected filter.</td></tr>`;
+                return;
+            }
+            const cutoffs = getCategoryCutoffs();
+            tbody.innerHTML = "";
+            [...dataToShow].reverse().forEach(record => {
+                const errVal = parseFloat(record.errorPercent);
+                const isCPass = errVal <= cutoffs.gradeC;
+                const isDPass = errVal <= cutoffs.gradeD;
+
+                const gradeCBadge = isCPass 
+                    ? `<span class="pill-pass">Qualified ✅</span>` 
+                    : `<span class="pill-fail">Not Qualified ❌</span>`;
+                const gradeDBadge = isDPass 
+                    ? `<span class="pill-pass">Qualified ✅</span>` 
+                    : `<span class="pill-fail">Not Qualified ❌</span>`;
+
+                const dictCell = record.dictationWpm ? `<strong>${record.dictationWpm} WPM</strong>` : "—";
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${record.date}</td>
+                        <td><strong>${record.title}</strong></td>
+                        <td style="color: #1e3a8a;">${dictCell}</td>
+                        <td><strong>${record.wpm} WPM</strong></td>
+                        <td style="color: #dc2626; font-weight: bold;">${record.errorPercent}%</td>
+                        <td>${gradeCBadge}</td>
+                        <td>${gradeDBadge}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function clearHistory() {
+            if (testHistory.length === 0) return;
+            if (confirm("Are you sure you want to clear all past test history and reset graph & weak words?")) {
+                testHistory = [];
+                weakWordsMap = {};
+                localStorage.removeItem("stenoHistoryV2");
+                localStorage.removeItem("stenoWeakWordsV1");
+                renderLeftAttemptedSidebar();
+                updateAnalyticsDashboard();
+            }
+        }
+
+        function setFontSize(sizePx, btn) {
+            typingBox.style.fontSize = sizePx + "px";
+            comparisonDisplay.style.fontSize = sizePx + "px";
+            document.querySelectorAll(".font-btn").forEach(b => b.classList.remove("active-font"));
+            btn.classList.add("active-font");
+        }
+
+        function switchLanguage(lang) {
+            currentLang = lang;
+            document.getElementById("heroBtnEng").classList.toggle("active-lang", lang === "english");
+            document.getElementById("heroBtnHin").classList.toggle("active-lang", lang === "hindi");
+            updateProfileUI();
+            renderBigSeriesCards();
+        }
+
+        function applyHindiFont() {
+            const fontChoice = document.getElementById("hindiFontSelect").value;
+            typingBox.classList.remove("font-mangal", "font-krutidev");
+            comparisonDisplay.classList.remove("font-mangal", "font-krutidev");
+            if (fontChoice === "krutidev") {
+                typingBox.classList.add("font-krutidev");
+                comparisonDisplay.classList.add("font-krutidev");
+            } else {
+                typingBox.classList.add("font-mangal");
+                comparisonDisplay.classList.add("font-mangal");
+            }
+        }
+
+        function renderAdminList() {
+            const listDiv = document.getElementById("adminSavedList");
+            listDiv.innerHTML = "";
+            passages.forEach((p, index) => {
+                const wordCount = p.text.trim().split(/\s+/).length;
+                const badge = p.lang === "hindi" ? "🇮🇳 Hindi" : "🇬🇧 English";
+                const catBadge = `<span style="font-size:11px; background:#e0e7ff; color:#3730a3; padding:2px 6px; border-radius:4px; margin-left:4px;">${p.category || "General"}</span>`;
+                const audioTag = p.audioUrl ? `<span style="font-size:11px; background:#dcfce7; color:#166534; padding:2px 6px; border-radius:4px; margin-left:4px;">🎧 Audio Linked</span>` : "";
+                listDiv.innerHTML += `
+                    <div class="saved-test-card">
+                        <div>
+                            <span style="font-size:12px; background:#e2e8f0; padding:2px 6px; border-radius:4px;">${badge}</span>
+                            ${catBadge}
+                            ${audioTag}
+                            <strong style="color:#1e3a8a; margin-left:5px;">${p.title}</strong> 
+                            <span style="font-size:12px; color:#64748b;">(${wordCount} words)</span>
+                            <p style="margin:6px 0 0 0; font-size:13px; color:#334155;"><strong>Master Passage:</strong> ${p.text}</p>
+                        </div>
+                        <div class="admin-card-actions">
+                            <button class="btn-edit" onclick="openEditTestModal(${index})">✏️ Edit</button>
+                            ${passages.length > 1 ? `<button class="btn-delete" onclick="deletePassage(${index})">Delete</button>` : ""}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function deletePassage(index) {
+            if (confirm("Are you sure you want to delete this test?")) {
+                passages.splice(index, 1);
+                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+                renderBigSeriesCards();
+                renderAdminList();
+            }
+        }
+
+        updateProfileUI();
+        initExamGoal();
+        syncAdminCategoryDropdown();
+        renderLeftAttemptedSidebar();
+        renderBigSeriesCards();
+        renderAdminList();
+        updateAnalyticsDashboard();
+
+        function toggleAdminPanel() {
+            const panel = document.getElementById("adminPanel");
+            if (panel.style.display === "block") {
+                panel.style.display = "none";
+                return;
+            }
+            const pass = prompt("Enter Admin Password:");
+            if (pass === adminPassword) {
+                panel.style.display = "block";
+                syncAdminCategoryDropdown();
+                renderAdminList();
+            } else if (pass !== null) {
+                alert("Wrong Password!");
+            }
+        }
+
+        function saveNewPassage() {
+            const lang = document.getElementById("newTestLang").value;
+            const category = document.getElementById("newTestCategory").value;
+            const title = document.getElementById("newTestTitle").value.trim();
+            const mins = parseInt(document.getElementById("newTestTime").value);
+            const rawAudioUrl = document.getElementById("newTestAudioUrl").value.trim();
+            const text = document.getElementById("newTestText").value.trim();
+
+            if (!title || !mins || !text) {
+                alert("Please fill Test Name, Minutes, and Master Passage!");
+                return;
+            }
+
+            passages.push({
+                lang: lang,
+                category: category,
+                title: title,
+                time: mins * 60,
+                audioUrl: normalizeAudioUrl(rawAudioUrl),
+                text: text
+            });
+
+            localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+            switchLanguage(lang);
+            renderAdminList();
+
+            document.getElementById("newTestTitle").value = "";
+            document.getElementById("newTestAudioUrl").value = "";
+            document.getElementById("newTestText").value = "";
+            alert(`Saved! "${title}" has been added inside the "${category}" card.`);
+        }
+
+        function bulkImportPassages() {
+            const raw = document.getElementById("bulkPassagesInput").value.trim();
+            if (!raw) {
+                alert("Please paste passages in the bulk box first!");
+                return;
+            }
+
+            const blocks = raw.split("===").map(b => b.trim()).filter(b => b.length > 0);
+            let addedCount = 0;
+
+            blocks.forEach(block => {
+                const lines = block.split("\n");
+                let title = "";
+                let lang = "english";
+                let category = "General";
+                let audioUrl = "";
+                let textLines = [];
+                let readingText = false;
+
+                lines.forEach(line => {
+                    const trimmed = line.trim();
+                    if (!readingText && trimmed.toUpperCase().startsWith("TITLE:")) {
+                        title = trimmed.substring(6).trim();
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("LANG:")) {
+                        const l = trimmed.substring(5).trim().toLowerCase();
+                        lang = l.includes("hin") ? "hindi" : "english";
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("CATEGORY:")) {
+                        category = trimmed.substring(9).trim() || "General";
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("AUDIO:")) {
+                        audioUrl = normalizeAudioUrl(trimmed.substring(6).trim());
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("TEXT:")) {
+                        readingText = true;
+                        const firstPart = trimmed.substring(5).trim();
+                        if (firstPart) textLines.push(firstPart);
+                    } else if (readingText) {
+                        textLines.push(line);
+                    }
+                });
+
+                const finalText = textLines.join(" ").trim();
+                if (title && finalText) {
+                    if (!categoriesList.some(c => c.toLowerCase() === category.toLowerCase())) {
+                        categoriesList.push(category);
+                    }
+                    passages.push({
+                        lang: lang,
+                        category: category,
+                        title: title,
+                        time: lang === "hindi" ? 3300 : 2400,
+                        audioUrl: audioUrl,
+                        text: finalText
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
+                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+                document.getElementById("bulkPassagesInput").value = "";
+                syncAdminCategoryDropdown();
+                renderBigSeriesCards();
+                renderAdminList();
+                alert(`Success! ${addedCount} tests imported and saved.`);
+            } else {
+                alert("Could not parse any valid tests. Please check the TITLE: / LANG: / CATEGORY: / TEXT: format.");
+            }
+        }
+
+        audioUpload.addEventListener("change", function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const fileURL = URL.createObjectURL(file);
+                dictationAudio.src = fileURL;
+                document.getElementById("linkedAudioStatus").style.display = "none";
+                updateDictationSpeed();
+                dictationAudio.play();
+            }
+        });
+
+        function resetTest() {
+            clearInterval(timerInterval);
+            timerStarted = false;
+            isReadingPhase = false;
+            backspaceCount = 0;
+            document.getElementById("readingBanner").style.display = "none";
+            document.getElementById("cleanMasterBox").style.display = "none";
+            document.getElementById("toggleMasterBtn").textContent = "📖 Show Clean Master Passage";
+
+            if (isDrillMode) {
+                startWeakWordsDrill();
+                return;
+            }
+
+            document.getElementById("drillBanner").style.display = "none";
+            document.getElementById("drillPromptBox").style.display = "none";
+            timerLabel.textContent = "Time Left:";
+
+            const selectedMins = parseInt(document.getElementById("durationSelect").value);
+            initialTime = selectedMins * 60;
+            totalSeconds = initialTime;
+
+            const statusPill = document.getElementById("linkedAudioStatus");
+            dictationAudio.pause();
+            dictationAudio.currentTime = 0;
+
+            if (activeTestObj) {
+                originalPassage = activeTestObj.text;
+                currentTestTitle = activeTestObj.title;
+
+                if (activeTestObj.audioUrl) {
+                    dictationAudio.src = activeTestObj.audioUrl;
+                    statusPill.style.display = "inline-block";
+                } else {
+                    dictationAudio.removeAttribute("src");
+                    dictationAudio.load();
+                    statusPill.style.display = "none";
+                }
+            } else {
+                originalPassage = "";
+                currentTestTitle = "No Test Selected";
+                statusPill.style.display = "none";
+            }
+
+            updateTimerDisplay();
+            typingBox.value = "";
+            typingBox.disabled = false;
+            typingBox.placeholder = "Play dictation audio above, read your shorthand notes, and start typing here...";
+            document.getElementById("liveWordCount").textContent = "0";
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+            document.getElementById("resultBox").style.display = "none";
+            updateDictationSpeed();
+        }
+
+        function updateTimerDisplay() {
+            let minutes = Math.floor(totalSeconds / 60);
+            let seconds = totalSeconds % 60;
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+            timerDisplay.textContent = minutes + ":" + seconds;
+        }
+
+        typingBox.addEventListener("keydown", function(e) {
+            if (e.key === "Backspace") {
+                backspaceCount++;
+            }
+        });
+
+        typingBox.addEventListener("input", function() {
+            if (!timerStarted && !isReadingPhase) {
+                timerStarted = true;
+                startTimer();
+            }
+            const words = typingBox.value.trim();
+            document.getElementById("liveWordCount").textContent = words === "" ? 0 : words.split(/\s+/).length;
+        });
+
+        function startTimer() {
+            timerInterval = setInterval(function() {
+                totalSeconds--;
+                updateTimerDisplay();
+
+                if (totalSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    typingBox.disabled = true;
+                    submitTest();
+                }
+            }, 1000);
+        }
+
+        // --- OFFICIAL SSC EVALUATION HELPERS ---
+
+        function ignoreComma(word) {
+            return word.replace(/,/g, "");
+        }
+
+        function editDistance(a, b) {
+            const dp = Array(a.length + 1).fill(null).map(() => Array(b.length + 1).fill(0));
+            for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+            for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+            for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+                }
+            }
+            return dp[a.length][b.length];
+        }
+
+        function stripHindiMatras(word) {
+            return word.replace(/[\u093E-\u094C\u0901-\u0903\u094D\u093C]/g, "");
+        }
+
+        function isAllCapsPenalty(orig, user) {
+            const oClean = orig.replace(/[.,।]/g, "");
+            const uClean = user.replace(/[.,।]/g, "");
+            if (uClean.length > 1 && uClean === uClean.toUpperCase() && /[A-Z]/.test(uClean) && oClean !== oClean.toUpperCase()) {
+                return true;
+            }
+            return false;
+        }
+
+        function isIncompleteWord(oLow, uLow) {
+            return uLow.length >= 3 && oLow.length > uLow.length + 1 && oLow.startsWith(uLow);
+        }
+
+        function baseWord(word) {
+            let cleaned = word.toLowerCase().replace(/[.,।]/g, "");
+            if (numberMap[cleaned]) return "NUM_" + numberMap[cleaned];
+            return acceptableVariants[cleaned] || cleaned;
+        }
+
+        function isSingleFullMistakeMatch(orig, user) {
+            const oLow = orig.toLowerCase().replace(/[.,।]/g, "");
+            const uLow = user.toLowerCase().replace(/[.,।]/g, "");
+
+            if (isAllCapsPenalty(orig, user) && baseWord(orig) === baseWord(user)) return true;
+            if (isIncompleteWord(oLow, uLow)) return true;
+            return false;
+        }
+
+        function isSingularPluralNoun(oLow, uLow) {
+            if (commonVerbs.has(oLow) || commonVerbs.has(uLow)) return false;
+            if (oLow + "s" === uLow || uLow + "s" === oLow) return true;
+            if (oLow + "es" === uLow || uLow + "es" === oLow) return true;
+            if (oLow.endsWith("ies") && oLow.slice(0, -3) + "y" === uLow) return true;
+            if (uLow.endsWith("ies") && uLow.slice(0, -3) + "y" === oLow) return true;
+            return false;
+        }
+
+        function isHalfMistakeMatch(orig, user) {
+            if (isAllCapsPenalty(orig, user)) return false;
+
+            const oLow = orig.toLowerCase().replace(/[.,।]/g, "");
+            const uLow = user.toLowerCase().replace(/[.,।]/g, "");
+
+            if (baseWord(orig) === baseWord(user)) return true;
+
+            if (currentLang === "english") {
+                if (isSingularPluralNoun(oLow, uLow)) return true;
+                if (oLow.length >= 5 && uLow.length >= 5 && editDistance(oLow, uLow) === 1) return true;
+                if (oLow.length >= 3 && uLow.length >= 3 && oLow[0] === uLow[0] && oLow[oLow.length - 1] === uLow[uLow.length - 1] && editDistance(oLow, uLow) === 1) return true;
+            } else {
+                const oCons = stripHindiMatras(oLow);
+                const uCons = stripHindiMatras(uLow);
+                if (oCons.length >= 2 && oCons === uCons && oLow !== uLow) return true;
+            }
+            return false;
+        }
+
+        function isAcceptableMatch(orig, user) {
+            if (isAllCapsPenalty(orig, user)) return false;
+
+            let oClean = ignoreComma(orig);
+            let uClean = ignoreComma(user);
+            if (oClean === uClean) return true;
+
+            let oLow = oClean.toLowerCase().replace(/[.,।]/g, "");
+            let uLow = uClean.toLowerCase().replace(/[.,।]/g, "");
+
+            if (numberMap[oLow] && numberMap[oLow] === numberMap[uLow]) return true;
+
+            if (currentLang === "english") {
+                let oBase = oClean.toLowerCase().replace(/\./g, "");
+                let uBase = uClean.toLowerCase().replace(/\./g, "");
+                if (acceptableVariants[oBase] && acceptableVariants[oBase] === acceptableVariants[uBase]) {
+                    let oHasDot = oClean.endsWith(".");
+                    let uHasDot = uClean.endsWith(".");
+                    if (oHasDot === uHasDot || uBase === "hon" || uBase === "govt" || uBase === "dept" || uBase === "deptt") {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function recordWeakWord(rawOrigWord) {
+            if (isDrillMode) return;
+            const cleaned = rawOrigWord.replace(/[.,।!?]/g, "").trim();
+            if (cleaned.length >= 3) {
+                weakWordsMap[cleaned] = (weakWordsMap[cleaned] || 0) + 1;
+            }
+        }
+
+        function submitTest() {
+            if (!originalPassage) {
+                alert("No passage selected to evaluate!");
+                return;
+            }
+            clearInterval(timerInterval);
+            dictationAudio.pause();
+            typingBox.disabled = true;
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = "0.6";
+            document.getElementById("readingBanner").style.display = "none";
+
+            const origWords = originalPassage.trim().split(/\s+/);
+            const userText = typingBox.value.trim();
+            const userWords = userText === "" ? [] : userText.split(/\s+/);
+
+            const m = origWords.length;
+            const n = userWords.length;
+
+            const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    if (
+                        isAcceptableMatch(origWords[i - 1], userWords[j - 1]) ||
+                        isHalfMistakeMatch(origWords[i - 1], userWords[j - 1]) ||
+                        isSingleFullMistakeMatch(origWords[i - 1], userWords[j - 1])
+                    ) {
+                        dp[i][j] = dp[i - 1][j - 1] + 1;
+                    } else {
+                        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+                    }
+                }
+            }
+
+            let i = m, j = n;
+            let resultTokens = [];
+            let fullMistakes = 0;
+            let halfMistakes = 0;
+
+            let omissionCount = 0;
+            let additionCount = 0;
+            let capsIncompleteCount = 0;
+
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 && isAcceptableMatch(origWords[i - 1], userWords[j - 1])) {
+                    resultTokens.unshift(`<span class="correct">${userWords[j - 1]}</span>`);
+                    i--; j--;
+                } else if (i > 0 && j > 0 && isHalfMistakeMatch(origWords[i - 1], userWords[j - 1])) {
+                    halfMistakes++;
+                    recordWeakWord(origWords[i - 1]);
+                    resultTokens.unshift(`<span class="half">${userWords[j - 1]} (${origWords[i - 1]})</span>`);
+                    i--; j--;
+                } else if (i > 0 && j > 0 && isSingleFullMistakeMatch(origWords[i - 1], userWords[j - 1])) {
+                    fullMistakes++;
+                    capsIncompleteCount++;
+                    recordWeakWord(origWords[i - 1]);
+                    resultTokens.unshift(`<span class="full-single">${userWords[j - 1]} (${origWords[i - 1]})</span>`);
+                    i--; j--;
+                } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+                    fullMistakes++;
+                    additionCount++;
+                    resultTokens.unshift(`<span class="extra">${userWords[j - 1]}</span>`);
+                    j--;
+                } else {
+                    fullMistakes++;
+                    omissionCount++;
+                    recordWeakWord(origWords[i - 1]);
+                    resultTokens.unshift(`<span class="missed">[${origWords[i - 1]}]</span>`);
+                    i--;
+                }
+            }
+
+            localStorage.setItem("stenoWeakWordsV1", JSON.stringify(weakWordsMap));
+
+            let totalErrors = fullMistakes + (halfMistakes * 0.5);
+            let rawErrorPercent = (totalErrors / origWords.length) * 100;
+            let errorPercent = Math.min(100, rawErrorPercent).toFixed(2);
+            let accuracy = Math.max(0, (100 - errorPercent)).toFixed(2);
+
+            let timeTakenSeconds = Math.max(1, initialTime - totalSeconds);
+            let minutesTaken = timeTakenSeconds / 60;
+            let grossWPM = Math.round(userWords.length / minutesTaken);
+            let netWPM = Math.max(0, Math.round((userWords.length - totalErrors) / minutesTaken));
+            const selectedDictationWpm = parseInt(document.getElementById("targetWpmSelect").value) || 100;
+
+            const cutoffs = getCategoryCutoffs();
+            let isGradeCPass = parseFloat(errorPercent) <= cutoffs.gradeC;
+            let isGradeDPass = parseFloat(errorPercent) <= cutoffs.gradeD;
+
+            let gradeCStatus = isGradeCPass 
+                ? `<span class="badge-pass">Grade C (${userProfile.category} ≤ ${cutoffs.gradeC}%): QUALIFIED ✅</span>` 
+                : `<span class="badge-fail">Grade C (${userProfile.category} ≤ ${cutoffs.gradeC}%): NOT QUALIFIED ❌</span>`;
+            
+            let gradeDStatus = isGradeDPass 
+                ? `<span class="badge-pass">Grade D (${userProfile.category} ≤ ${cutoffs.gradeD}%): QUALIFIED ✅</span>` 
+                : `<span class="badge-fail">Grade D (${userProfile.category} ≤ ${cutoffs.gradeD}%): NOT QUALIFIED ❌</span>`;
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + 
+                            " " + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            const shortDate = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+
+            const evaluatedHtmlString = resultTokens.join(" ");
+
+            document.getElementById("resultBox").style.display = "block";
+            document.getElementById("scorecardCandidateMeta").innerHTML = 
+                `<strong>Candidate:</strong> ${userProfile.name} ${userProfile.roll ? `(${userProfile.roll})` : ""} | <strong>Category:</strong> ${userProfile.category} | <strong>Dictation:</strong> ${selectedDictationWpm} WPM | <strong>Test:</strong> ${currentTestTitle} | <strong>Date:</strong> ${dateStr}`;
+
+            document.getElementById("statsDisplay").innerHTML = 
+                `Total Words: ${origWords.length} | Typed: ${userWords.length} | Typing Speed: <span style="color:#0f172a">${netWPM} WPM</span> (Gross: ${grossWPM}) | Backspaces: <span style="color:#d97706">${backspaceCount}</span><br>
+                Full Mistakes: <span style="color:#dc2626">${fullMistakes}</span> | Half Mistakes: <span style="color:#2563eb">${halfMistakes}</span> | Net Errors: ${totalErrors} | Error: <span style="color:#dc2626">${errorPercent}%</span> | Accuracy: <span style="color:#16a34a">${accuracy}%</span>`;
+            
+            document.getElementById("mistakeBreakdownGrid").innerHTML = `
+                <div class="breakdown-item">
+                    <div class="breakdown-label">Omitted Words (1.0 each)</div>
+                    <div class="breakdown-val" style="color: #b45309;">${omissionCount}</div>
+                </div>
+                <div class="breakdown-item">
+                    <div class="breakdown-label">Extra / Wrong Words (1.0 each)</div>
+                    <div class="breakdown-val" style="color: #dc2626;">${additionCount}</div>
+                </div>
+                <div class="breakdown-item">
+                    <div class="breakdown-label">Half Mistakes (0.5 each)</div>
+                    <div class="breakdown-val" style="color: #2563eb;">${halfMistakes}</div>
+                </div>
+                <div class="breakdown-item">
+                    <div class="breakdown-label">ALL CAPS / Incomplete (1.0 each)</div>
+                    <div class="breakdown-val" style="color: #991b1b;">${capsIncompleteCount}</div>
+                </div>
+            `;
+
+            document.getElementById("gradeBadges").innerHTML = gradeCStatus + gradeDStatus;
+            comparisonDisplay.innerHTML = evaluatedHtmlString;
+
+            if (!isDrillMode) {
+                testHistory.push({
+                    timestamp: now.getTime(),
+                    date: dateStr,
+                    shortDate: shortDate,
+                    title: currentTestTitle,
+                    dictationWpm: selectedDictationWpm,
+                    wpm: netWPM,
+                    errorPercent: errorPercent,
+                    accuracy: accuracy,
+                    omissionCount: omissionCount,
+                    additionCount: additionCount,
+                    halfMistakes: halfMistakes,
+                    capsIncompleteCount: capsIncompleteCount,
+                    gradeC: isGradeCPass,
+                    gradeD: isGradeDPass,
+                    comparisonHtml: evaluatedHtmlString,
+                    masterText: originalPassage
+                });
+                localStorage.setItem("stenoHistoryV2", JSON.stringify(testHistory));
+            }
+            updateAnalyticsDashboard();
+        }
+        // =========================================================================
+        // DAY 29: SUPABASE CLOUD DATABASE & AUTHENTICATION SYNC ENGINE
+        // =========================================================================
+        const SUPABASE_URL = "https://aysobjhkdznhboutzttk.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_WwitDCvBcGyu7r4MtnWgVA_dsNpRqw6";
+        const ADMIN_EMAIL = "stenobook.official@gmail.com";
+
+        const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        let currentCloudUser = null;
+        let isSignupMode = false;
+
+        function openAuthModal() {
+            if (currentCloudUser) {
+                if (confirm(`Logged in as ${currentCloudUser.email}.\nDo you want to Logout?`)) {
+                    sbClient.auth.signOut().then(() => {
+                        currentCloudUser = null;
+                        updateAuthHeaderUI();
+                        alert("Logged out successfully!");
+                    });
+                }
+                return;
+            }
+            document.getElementById("authErrorMsg").style.display = "none";
+            document.getElementById("authModal").style.display = "flex";
+        }
+
+        function closeAuthModal() {
+            document.getElementById("authModal").style.display = "none";
+        }
+
+        function toggleAuthMode() {
+            isSignupMode = !isSignupMode;
+            document.getElementById("authModalTitle").textContent = isSignupMode
+                ? "📝 Create Free Student Account — StenoBook"
+                : "🔐 Student Login — StenoBook Cloud";
+            document.getElementById("authNameGroup").style.display = isSignupMode ? "block" : "none";
+            document.getElementById("authSubmitBtn").textContent = isSignupMode ? "Create Account" : "Login";
+            document.getElementById("authToggleText").textContent = isSignupMode
+                ? "Already have an account?"
+                : "New student on StenoBook?";
+            document.getElementById("authToggleLink").textContent = isSignupMode ? "Login Here" : "Create Free Account";
+            document.getElementById("authErrorMsg").style.display = "none";
+        }
+
+        async function handleSupabaseAuth() {
+            const email = document.getElementById("authEmail").value.trim();
+            const password = document.getElementById("authPassword").value.trim();
+            const fullName = document.getElementById("authFullName").value.trim() || "Aspirant";
+            const errBox = document.getElementById("authErrorMsg");
+            const btn = document.getElementById("authSubmitBtn");
+
+            errBox.style.display = "none";
+            if (!email || password.length < 6) {
+                errBox.textContent = "Please enter a valid email and at least 6-character password.";
+                errBox.style.display = "block";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Please wait...";
+
+            try {
+                if (isSignupMode) {
+                    const { data, error } = await sbClient.auth.signUp({ email, password });
+                    if (error) throw error;
+                    currentCloudUser = data.user;
+                    userProfile.name = fullName;
+                    localStorage.setItem("stenoUserProfileV1", JSON.stringify(userProfile));
+                    await syncProfileToCloud();
+                    closeAuthModal();
+                    updateAuthHeaderUI();
+                    alert(`Welcome to StenoBook, ${fullName}! Your cloud account is active.`);
+                } else {
+                    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+                    currentCloudUser = data.user;
+                    closeAuthModal();
+                    updateAuthHeaderUI();
+                    await loadUserCloudData();
+                    alert("Login successful! Your cloud profile & attempts are synced.");
+                }
+            } catch (err) {
+                errBox.textContent = err.message || "Authentication failed. Please try again.";
+                errBox.style.display = "block";
+            } finally {
+                btn.disabled = false;
+                btn.textContent = isSignupMode ? "Create Account" : "Login";
+            }
+        }
+
+        function updateAuthHeaderUI() {
+            const authBtn = document.getElementById("headerAuthBtn");
+            if (currentCloudUser) {
+                const isAdmin = currentCloudUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                authBtn.textContent = isAdmin
+                    ? `👑 Admin (${currentCloudUser.email.split("@")[0]})`
+                    : `☁️ ${currentCloudUser.email.split("@")[0]} (Logout)`;
+                authBtn.style.background = isAdmin ? "#7c3aed" : "#0f766e";
+                authBtn.style.borderColor = isAdmin ? "#c4b5fd" : "#5eead4";
+            } else {
+                authBtn.textContent = "🔐 Student Login";
+                authBtn.style.background = "#16a34a";
+                authBtn.style.borderColor = "#4ade80";
+            }
+            updateProfileUI();
+        }
+
+        // --- CLOUD SYNC: PROFILE ---
+        async function syncProfileToCloud() {
+            if (!currentCloudUser) return;
+            await sbClient.from("user_profiles").upsert({
+                id: currentCloudUser.id,
+                full_name: userProfile.name || "Aspirant",
+                roll_number: userProfile.roll || "",
+                exam_category: userProfile.category || "UR",
+                target_exam: examGoal.name || "SSC Stenographer Grade C & D",
+                target_date: examGoal.date || "",
+                updated_at: new Date().toISOString()
+            });
+        }
+
+        const _origSaveProfile = saveProfile;
+        saveProfile = async function() {
+            _origSaveProfile();
+            await syncProfileToCloud();
+        };
+
+        const _origSaveExamGoal = saveExamGoal;
+        saveExamGoal = async function() {
+            _origSaveExamGoal();
+            await syncProfileToCloud();
+        };
+
+        // --- CLOUD SYNC: PASSAGES (SHARED ACROSS ALL STUDENTS) ---
+        async function loadCloudPassages() {
+            const { data, error } = await sbClient
+                .from("passages")
+                .select("*")
+                .order("created_at", { ascending: true });
+
+            if (!error && data && data.length > 0) {
+                const cloudMapped = data.map(row => ({
+                    cloudId: row.id,
+                    lang: row.lang || "english",
+                    category: row.category || "General",
+                    title: row.title,
+                    time: row.duration_sec || 2400,
+                    audioUrl: row.audio_url || "",
+                    text: row.master_text
+                }));
+                const cloudTitles = new Set(cloudMapped.map(p => p.title));
+                const localOnly = defaultPassages.filter(p => !cloudTitles.has(p.title));
+                passages = [...localOnly, ...cloudMapped];
+                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+                renderBigSeriesCards();
+                renderAdminList();
+            }
+        }
+
+        const _origSaveNewPassage = saveNewPassage;
+        saveNewPassage = async function() {
+            const lang = document.getElementById("newTestLang").value;
+            const category = document.getElementById("newTestCategory").value;
+            const title = document.getElementById("newTestTitle").value.trim();
+            const mins = parseInt(document.getElementById("newTestTime").value);
+            const rawAudioUrl = document.getElementById("newTestAudioUrl").value.trim();
+            const text = document.getElementById("newTestText").value.trim();
+
+            _origSaveNewPassage();
+
+            if (currentCloudUser && title && mins && text) {
+                await sbClient.from("passages").insert({
+                    lang: lang,
+                    category: category,
+                    title: title,
+                    duration_sec: mins * 60,
+                    audio_url: normalizeAudioUrl(rawAudioUrl),
+                    master_text: text
+                });
+                await loadCloudPassages();
+            }
+        };
+
+        // --- CLOUD SYNC: TEST ATTEMPTS (STUDENT RESULTS & 2-BOX ANALYSIS) ---
+        async function loadUserCloudData() {
+            if (!currentCloudUser) return;
+
+            const { data: prof } = await sbClient
+                .from("user_profiles")
+                .select("*")
+                .eq("id", currentCloudUser.id)
+                .single();
+
+            if (prof) {
+                userProfile = {
+                    name: prof.full_name || "Aspirant",
+                    roll: prof.roll_number || "",
+                    category: prof.exam_category || "UR"
+                };
+                examGoal = {
+                    name: prof.target_exam || "SSC Stenographer Grade C & D",
+                    date: prof.target_date || ""
+                };
+                localStorage.setItem("stenoUserProfileV1", JSON.stringify(userProfile));
+                localStorage.setItem("stenoExamGoalV1", JSON.stringify(examGoal));
+                updateProfileUI();
+                initExamGoal();
+            }
+
+            const { data: attempts } = await sbClient
+                .from("test_attempts")
+                .select("*")
+                .eq("user_id", currentCloudUser.id)
+                .order("created_at", { ascending: true });
+
+            if (attempts && attempts.length > 0) {
+                testHistory = attempts.map(a => {
+                    const dt = new Date(a.created_at);
+                    return {
+                        timestamp: dt.getTime(),
+                        date: dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + " " + dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                        shortDate: dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+                        title: a.passage_title,
+                        dictationWpm: a.dictation_wpm,
+                        wpm: a.net_wpm,
+                        errorPercent: Number(a.error_percent).toFixed(2),
+                        accuracy: Number(a.accuracy).toFixed(2),
+                        omissionCount: a.omissions,
+                        additionCount: a.additions,
+                        halfMistakes: a.half_mistakes,
+                        capsIncompleteCount: a.caps_incomplete,
+                        comparisonHtml: a.comparison_html,
+                        masterText: a.master_text
+                    };
+                });
+                localStorage.setItem("stenoHistoryV2", JSON.stringify(testHistory));
+                renderLeftAttemptedSidebar();
+                updateAnalyticsDashboard();
+            }
+        }
+
+        const _origSubmitTest = submitTest;
+        submitTest = async function() {
+            const prevLen = testHistory.length;
+            _origSubmitTest();
+            if (!isDrillMode && currentCloudUser && testHistory.length > prevLen) {
+                const latest = testHistory[testHistory.length - 1];
+                await sbClient.from("test_attempts").insert({
+                    user_id: currentCloudUser.id,
+                    passage_title: latest.title,
+                    dictation_wpm: latest.dictationWpm || 100,
+                    net_wpm: latest.wpm,
+                    error_percent: parseFloat(latest.errorPercent),
+                    accuracy: parseFloat(latest.accuracy),
+                    omissions: latest.omissionCount || 0,
+                    additions: latest.additionCount || 0,
+                    half_mistakes: latest.halfMistakes || 0,
+                    caps_incomplete: latest.capsIncompleteCount || 0,
+                    comparison_html: latest.comparisonHtml || "",
+                    master_text: latest.masterText || ""
+                });
+            }
+        };
+
+        // --- AUTO-CHECK EXISTING SESSION ON PAGE LOAD ---
+        (async function initSupabaseSession() {
+            await loadCloudPassages();
+            const { data: { session } } = await sbClient.auth.getSession();
+            if (session && session.user) {
+                currentCloudUser = session.user;
+                updateAuthHeaderUI();
+                await loadUserCloudData();
+            }
+        })();
+       // =========================================================================
+        // DAY 30 UPGRADE: SEPARATE LANG CATEGORIES + EXAM SPEED FLUCTUATION ENGINE
+        // =========================================================================
+        function saveLangCategoriesStorage() {
+            categoriesByLang[currentLang] = categoriesList;
+            localStorage.setItem("stenoCategoriesByLangV1", JSON.stringify(categoriesByLang));
+        }
+
+        switchLanguage = function(lang) {
+            currentLang = lang;
+            categoriesList = categoriesByLang[currentLang] || defaultCategoriesByLang[currentLang];
+            document.getElementById("heroBtnEng").classList.toggle("active-lang", lang === "english");
+            document.getElementById("heroBtnHin").classList.toggle("active-lang", lang === "hindi");
+            const adminLangSel = document.getElementById("newTestLang");
+            if (adminLangSel) adminLangSel.value = lang;
+            syncAdminCategoryDropdown();
+            updateProfileUI();
+            renderBigSeriesCards();
+        };
+
+        const newTestLangDropdown = document.getElementById("newTestLang");
+        if (newTestLangDropdown) {
+            newTestLangDropdown.addEventListener("change", function() {
+                const chosenLang = this.value;
+                const listForLang = categoriesByLang[chosenLang] || defaultCategoriesByLang[chosenLang];
+                const catSelect = document.getElementById("newTestCategory");
+                catSelect.innerHTML = "";
+                listForLang.forEach(cat => {
+                    const opt = document.createElement("option");
+                    opt.value = cat;
+                    opt.textContent = cat;
+                    if (cat === "General") opt.selected = true;
+                    catSelect.appendChild(opt);
+                });
+            });
+        }
+
+        addCustomCategory = function() {
+            const input = document.getElementById("newCustomCategoryName");
+            const val = input.value.trim();
+            if (!val) { alert("Please type a category name first!"); return; }
+            if (categoriesList.some(c => c.toLowerCase() === val.toLowerCase())) {
+                alert("This category already exists!"); return;
+            }
+            categoriesList.push(val);
+            saveLangCategoriesStorage();
+            input.value = "";
+            syncAdminCategoryDropdown();
+            renderBigSeriesCards();
+            alert(`Category "${val}" added under ${currentLang.toUpperCase()} Steno!`);
+        };
+
+        renameCategory = function(idx) {
+            const oldName = categoriesList[idx];
+            const newNameRaw = prompt(`Rename category "${oldName}" to:`, oldName);
+            if (newNameRaw === null) return;
+            const newName = newNameRaw.trim();
+            if (!newName || newName === oldName) return;
+            if (categoriesList.some((c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase())) {
+                alert("Another category with this name already exists!"); return;
+            }
+            categoriesList[idx] = newName;
+            passages.forEach(p => { if (p.lang === currentLang && p.category === oldName) p.category = newName; });
+            saveLangCategoriesStorage();
+            localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+            if (selectedCategory === oldName) selectedCategory = newName;
+            syncAdminCategoryDropdown();
+            renderBigSeriesCards();
+            renderAdminList();
+        };
+
+        deleteCategory = function(idx) {
+            const removed = categoriesList[idx];
+            if (removed === "General") return;
+            if (confirm(`Delete category "${removed}"? (All passages inside it will safely move to General)`)) {
+                passages.forEach(p => { if (p.lang === currentLang && p.category === removed) p.category = "General"; });
+                categoriesList.splice(idx, 1);
+                saveLangCategoriesStorage();
+                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+                if (selectedCategory === removed) selectedCategory = "ALL";
+                syncAdminCategoryDropdown();
+                renderBigSeriesCards();
+                renderAdminList();
+            }
+        };
+
+        // --- LIVE EXAM FLUCTUATION ENGINE (±5 / ±10 WPM) ---
+        let fluctuationTimer = null;
+        let fluctuationPhase = 0;
+
+        function applyLiveFluctuationStep() {
+            const baseWpm = parseFloat(document.getElementById("baseAudioWpm").value) || 100;
+            const targetWpm = parseFloat(document.getElementById("targetWpmSelect").value) || 100;
+            const fluctRange = parseFloat(document.getElementById("fluctuationModeSelect")?.value || "0");
+
+            if (fluctRange === 0 || dictationAudio.paused) {
+                const steadyRate = targetWpm / baseWpm;
+                dictationAudio.playbackRate = steadyRate;
+                document.getElementById("playbackRateBadge").textContent = steadyRate.toFixed(2) + "x";
+                return;
+            }
+
+            const waveOffsets = [0, fluctRange * 0.6, fluctRange, fluctRange * 0.5, 0, -fluctRange * 0.6, -fluctRange, -fluctRange * 0.4];
+            const deltaWpm = waveOffsets[fluctuationPhase % waveOffsets.length];
+            fluctuationPhase++;
+
+            const liveWpm = Math.max(50, Math.round(targetWpm + deltaWpm));
+            const liveRate = liveWpm / baseWpm;
+            dictationAudio.playbackRate = liveRate;
+            document.getElementById("playbackRateBadge").textContent = `${liveRate.toFixed(2)}x (~${liveWpm} WPM)`;
+        }
+
+        updateDictationSpeed = function() {
+            clearInterval(fluctuationTimer);
+            fluctuationPhase = 0;
+            applyLiveFluctuationStep();
+            const fluctRange = parseFloat(document.getElementById("fluctuationModeSelect")?.value || "0");
+            if (fluctRange > 0) {
+                fluctuationTimer = setInterval(applyLiveFluctuationStep, 12000);
+            }
+        };
+
+        dictationAudio.addEventListener("play", updateDictationSpeed);
+        dictationAudio.addEventListener("pause", () => clearInterval(fluctuationTimer));
+        dictationAudio.addEventListener("ended", () => clearInterval(fluctuationTimer));
+
+        renderBigSeriesCards();
+        syncAdminCategoryDropdown(); 
+    // =========================================================================
+        // DAY 30 BONUS: BLIND / SIGHT AUDIO WEAK-WORDS DRILL ENGINE (WEB SPEECH API)
+        // =========================================================================
+        let drillRawText = "";
+        let isDrillSightMode = false;
+        let drillVoiceSpeedWpm = 100;
+
+        function speakDrillWords() {
+            if (!("speechSynthesis" in window)) {
+                alert("Your browser does not support built-in voice dictation. Please use Chrome or Edge!");
+                return;
+            }
+            window.speechSynthesis.cancel();
+            if (!drillRawText) return;
+
+            const utter = new SpeechSynthesisUtterance(drillRawText);
+            utter.lang = currentLang === "hindi" ? "hi-IN" : "en-IN";
+            // Convert target WPM to speech rate (100 WPM ≈ 0.85 natural dictation pace)
+            utter.rate = Math.max(0.5, Math.min(1.6, (drillVoiceSpeedWpm / 100) * 0.85));
+            utter.pitch = 1.0;
+
+            const statusEl = document.getElementById("drillAudioStatus");
+            if (statusEl) statusEl.textContent = `🔊 Dictating @ ${drillVoiceSpeedWpm} WPM...`;
+
+            utter.onend = function() {
+                if (statusEl) statusEl.textContent = "✅ Dictation finished (Click Replay to listen again)";
+            };
+            window.speechSynthesis.speak(utter);
+        }
+
+        function stopDrillSpeech() {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function toggleDrillVisibilityMode() {
+            isDrillSightMode = !isDrillSightMode;
+            renderDrillPromptBox();
+        }
+
+        function changeDrillVoiceSpeed(newWpm) {
+            drillVoiceSpeedWpm = parseInt(newWpm) || 100;
+            const statusEl = document.getElementById("drillAudioStatus");
+            if (statusEl) statusEl.textContent = `Speed set to ${drillVoiceSpeedWpm} WPM — Click Dictate when ready!`;
+        }
+        function renderDrillPromptBox() {
+            const promptBox = document.getElementById("drillPromptBox");
+            if (!promptBox) return;
+
+            const wordsVisibilityHtml = isDrillSightMode
+                ? `<div style="margin-top:8px; padding:10px; background:#ffffff; border-radius:6px; border:1px solid #fda4af; color:#881337; font-weight:600;">${drillRawText}</div>`
+                : `<div style="margin-top:8px; padding:12px; background:#fff1f2; border-radius:6px; border:1px dashed #fb7185; color:#9f1239; font-size:13.5px; text-align:center;">
+                    🙈 <strong>Blind Shorthand Mode Active:</strong> Words are hidden during dictation. Listen to the voice above, write shorthand, and type below! (Words will unlock automatically on Submit)
+                   </div>`;
+
+            promptBox.innerHTML = `
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding-bottom:8px; border-bottom:1px solid #fecdd3;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <button type="button" onclick="speakDrillWords()" style="background:#e11d48; color:white; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; font-size:12.5px; cursor:pointer;">🔊 Dictate / Replay</button>
+                        <button type="button" onclick="stopDrillSpeech()" style="background:#334155; color:white; border:none; padding:6px 10px; border-radius:6px; font-weight:bold; font-size:12.5px; cursor:pointer;">⏹ Stop</button>
+                        <select onchange="changeDrillVoiceSpeed(this.value)" style="padding:5px 8px; font-size:12.5px; border-color:#fb7185;">
+                            <option value="80" ${drillVoiceSpeedWpm === 80 ? "selected" : ""}>80 WPM Voice</option>
+                            <option value="100" ${drillVoiceSpeedWpm === 100 ? "selected" : ""}>100 WPM Voice</option>
+                            <option value="120" ${drillVoiceSpeedWpm === 120 ? "selected" : ""}>120 WPM Voice</option>
+                        </select>
+                        <span id="drillAudioStatus" style="font-size:12px; font-weight:bold; color:#be123c;"></span>
+                    </div>
+                    <button type="button" onclick="toggleDrillVisibilityMode()" style="background:#0f172a; color:#facc15; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; font-size:12px; cursor:pointer;">
+                        ${isDrillSightMode ? "🙈 Hide Words (Blind Steno Mode)" : "👁️ Show Words (Sight Typing Mode)"}
+                    </button>
+                </div>
+                ${wordsVisibilityHtml}
+            `;
+        }
+
+        // Upgrade existing startWeakWordsDrill with Audio Dictation + Blind/Sight Toggle
+        startWeakWordsDrill = function() {
+            const entries = Object.entries(weakWordsMap)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 12)
+                .map(e => e[0]);
+
+            let drillWordsPool = entries.length > 0
+                ? entries
+                : (currentLang === "hindi"
+                    ? ["संसद", "महोदय", "सरकार", "रोजगार", "महत्वपूर्ण", "प्रशासन", "अधिकारी", "समिति"]
+                    : ["Parliament", "Honourable", "Government", "Department", "Employment", "Constitution", "Secretary", "Committee"]);
+
+            let drillSequence = [];
+            for (let round = 0; round < 3; round++) {
+                const shuffled = [...drillWordsPool].sort(() => Math.random() - 0.5);
+                drillSequence.push(...shuffled);
+            }
+            drillRawText = drillSequence.join(", ");
+            const cleanEvalText = drillSequence.join(" ");
+
+            clearInterval(timerInterval);
+            stopDrillSpeech();
+            timerStarted = false;
+            isReadingPhase = false;
+            isDrillMode = true;
+            isDrillSightMode = false;
+            backspaceCount = 0;
+
+            initialTime = 120;
+            totalSeconds = 120;
+            originalPassage = cleanEvalText;
+            currentTestTitle = "⚡ 2-Min Weak Words Audio Drill";
+
+            showScreen("examWorkspaceScreen");
+            document.getElementById("backFromExamBtn").textContent = "← Back to Home";
+            document.getElementById("activeExamTestBanner").textContent = currentTestTitle;
+            document.getElementById("readingBanner").style.display = "none";
+            document.getElementById("drillBanner").style.display = "flex";
+
+            const promptBox = document.getElementById("drillPromptBox");
+            promptBox.style.display = "block";
+            renderDrillPromptBox();
+
+            timerLabel.textContent = "Drill Time:";
+            updateTimerDisplay();
+            typingBox.value = "";
+            typingBox.disabled = false;
+            typingBox.placeholder = "Listen to the voice dictation above and transcribe the words here... Timer starts on first keystroke!";
+            typingBox.focus();
+            document.getElementById("liveWordCount").textContent = "0";
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+            document.getElementById("resultBox").style.display = "none";
+            document.getElementById("cleanMasterBox").style.display = "none";
+
+            // Auto-start voice dictation after 0.6s
+        };
+
+        // Stop speech automatically when returning home or submitting
+        const _origGoHomeForDrill = goHomeScreen;
+        goHomeScreen = function() {
+            stopDrillSpeech();
+            _origGoHomeForDrill();
+        };
+
+        const _origSubmitForDrill = submitTest;
+        submitTest = function() {
+            stopDrillSpeech();
+            if (isDrillMode) {
+                isDrillSightMode = true;
+                renderDrillPromptBox();
+            }
+            _origSubmitForDrill();
+        };
+    </script>
+
+</body>
+</html>
