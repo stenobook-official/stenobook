@@ -1270,7 +1270,7 @@
             <div class="exam-sub" id="headerCandidateInfo">Candidate: Aspirant | Category: UR | Mode: English Transcription</div>
         </div>
         <div class="header-controls">
-            <div class="header-controls">
+            
             <button class="btn-profile" id="headerAuthBtn" style="background: #16a34a; border-color: #4ade80;" onclick="openAuthModal()">🔐 Student Login</button>
             <button class="btn-profile" onclick="openProfileModal()">👤 Edit Profile</button>
             
@@ -1514,7 +1514,7 @@
                         <div class="password-bar">
                             <div>
                                 <strong style="color: #9f1239; font-size: 14px;">🔑 Admin Security Settings</strong>
-                                <div style="font-size: 12px; color: #881337;">Change the default Admin Panel password (Default: <code>admin123</code>).</div>
+                                <div style="font-size: 12px; color: #881337;">Change the default Admin Panel password (Default: <code>@#$2357Stenobook</code>).</div>
                             </div>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                                 <input type="password" id="newAdminPassInput" placeholder="Enter new password..." style="min-width: 170px;">
@@ -1546,9 +1546,15 @@
                             <input type="text" id="newTestTitle" placeholder="Test Name (e.g. KC Vol 1 - Ex 05)" style="flex: 2; min-width: 180px;">
                             <input type="number" id="newTestTime" placeholder="Minutes" value="40" style="width: 85px;">
                         </div>
-                        <div style="margin-bottom: 10px;">
-                            <input type="url" id="newTestAudioUrl" placeholder="Optional: Paste Direct Audio MP3 Link or Google Drive Share Link..." style="width: 100%;">
-                        </div>
+                        
+                            <div style="margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                         <label class="btn-backup" style="background: #0d9488; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin: 0;">
+                             📁 Upload Audio File (.mp3 / .m4a)
+                             <input type="file" id="adminAudioFileInput" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus" style="display: none;" onchange="uploadAdminAudioToSupabase(event)">
+                         </label>
+                         <input type="url" id="newTestAudioUrl" placeholder="Audio link auto-fills on upload (or paste link manually)..." style="flex: 1; min-width: 220px;">
+                     </div>
+                     <div id="adminAudioUploadStatus" style="font-size: 12px; font-weight: bold; color: #0f766e; margin-bottom: 8px; display: none;"></div>
                         <label style="font-size: 13px; font-weight: bold;">Paste Master Passage Below:</label>
                         <textarea id="newTestText" placeholder="Paste exact English or Hindi master passage here..."></textarea>
                         <button class="btn-main btn-submit" onclick="saveNewPassage()">💾 Save Single Test</button>
@@ -1860,7 +1866,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             }
         ];
 
-        let adminPassword = localStorage.getItem("stenoAdminPassV1") || "admin123";
+        let adminPassword = localStorage.getItem("stenoAdminPassV1") || "@#$2357Stenobook";
         let savedCatsObj = JSON.parse(localStorage.getItem("stenoCategoriesByLangV1"));
    let categoriesByLang = savedCatsObj || JSON.parse(JSON.stringify(defaultCategoriesByLang));
    let categoriesList = categoriesByLang["english"];
@@ -1903,7 +1909,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             if (testHistory.length === 0) {
                 listEl.innerHTML = `
                     <div class="sidebar-empty-box">
-                        Abhi tak koi test attempt nahi kiya gaya hai.<br><br>Right side se koi bhi series folder kholein aur apna pehla dictation test dein!
+                        No attempts yet. Take your first test to track your speed and accuracy!<br><br>Right side se koi bhi series folder kholein aur apna pehla dictation test dein!
                     </div>
                 `;
                 return;
@@ -2479,7 +2485,40 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             renderAdminList();
             alert("Test updated successfully!");
         }
+async function uploadAdminAudioToSupabase(event) {
+         const file = event.target.files[0];
+         if (!file) return;
 
+         const statusEl = document.getElementById("adminAudioUploadStatus");
+         const urlInput = document.getElementById("newTestAudioUrl");
+         statusEl.style.display = "block";
+         statusEl.style.color = "#0284c7";
+         statusEl.textContent = `⏳ Uploading "${file.name}" to StenoBook Cloud... Please wait...`;
+
+         try {
+             const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+             const filePath = `audio_${Date.now()}_${cleanName}`;
+
+             const { data, error } = await sbClient.storage
+                 .from("dictations")
+                 .upload(filePath, file, { cacheControl: "3600", upsert: false });
+
+             if (error) throw error;
+
+             const { data: pubData } = sbClient.storage
+                 .from("dictations")
+                 .getPublicUrl(filePath);
+
+             urlInput.value = pubData.publicUrl;
+             statusEl.style.color = "#16a34a";
+             statusEl.textContent = `✅ Uploaded "${file.name}" successfully! Now click "Save Single Test" below.`;
+         } catch (err) {
+             statusEl.style.color = "#dc2626";
+             statusEl.textContent = `❌ Upload failed: ${err.message || "Check internet or Supabase bucket policy."}`;
+         } finally {
+             event.target.value = "";
+         }
+     }
         function normalizeAudioUrl(url) {
             if (!url) return "";
             const trimmed = url.trim();
@@ -3766,7 +3805,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
 
             _origSaveNewPassage();
 
-            if (currentCloudUser && title && mins && text) {
+            if (title && mins && text) {
                 await sbClient.from("passages").insert({
                     lang: lang,
                     category: category,
