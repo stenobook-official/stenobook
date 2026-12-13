@@ -1489,10 +1489,10 @@
                         </div>
                     </div>
 
-                    <!-- ADMIN PANEL -->
-                    <div style="text-align: center;">
-                        <button class="btn-admin-toggle" onclick="toggleAdminPanel()">🔒 Admin: Manage Passages, Categories & Data Backup</button>
-                    </div>
+                  <!-- ADMIN PANEL -->
+                 <div id="adminToggleWrapper" style="text-align: center; display: none;">
+                     <button class="btn-admin-toggle" onclick="toggleAdminPanel()">🔒 Admin: Manage Passages, Categories & Data Backup</button>
+                 </div>
 
                     <div class="admin-container" id="adminPanel">
                         <!-- Backup & Restore Bar -->
@@ -1618,14 +1618,16 @@ TEXT: The honourable members of the Parliament have raised a very important issu
 
                 <div style="font-weight: 800; color: #1e3a8a; font-size: 15px;" id="activeExamTestBanner">Test #01</div>
 
-                <div id="hindiFontBox" style="display: none;">
+              <div id="hindiFontBox" style="display: none;">
                     <label style="font-size: 12px; font-weight: bold;">Font: </label>
                     <select id="hindiFontSelect" onchange="applyHindiFont()">
-                        <option value="mangal">Mangal (Unicode)</option>
+                        <option value="mangal">Mangal (Inscript)</option>
                         <option value="krutidev">Kruti Dev 010</option>
                     </select>
+                    <small style="display:block; margin-top:4px; color:#6b7280; font-size:11px;">
+                        Tip: Enable Windows Hindi Inscript keyboard before typing in Mangal.
+                    </small>
                 </div>
-
                 <div>
                     <label for="durationSelect" style="font-weight: bold; font-size: 12px;">Duration: </label>
                     <select id="durationSelect" onchange="applyDurationChange()">
@@ -1909,7 +1911,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             if (testHistory.length === 0) {
                 listEl.innerHTML = `
                     <div class="sidebar-empty-box">
-                        No attempts yet. Take your first test to track your speed and accuracy!<br><br>Right side se koi bhi series folder kholein aur apna pehla dictation test dein!
+                        No attempts yet. Take your first test to track your speed and accuracy!<br><br>Open any series folder from the right panel and take your first dictation test
                     </div>
                 `;
                 return;
@@ -2574,6 +2576,8 @@ async function uploadAdminAudioToSupabase(event) {
             typingBox.focus();
             document.getElementById("liveWordCount").textContent = "0";
             submitBtn.disabled = false;
+            isSubmitting = false;
+submitBtn.innerText = "Submit & Evaluate";
             submitBtn.style.opacity = "1";
             document.getElementById("resultBox").style.display = "none";
             document.getElementById("cleanMasterBox").style.display = "none";
@@ -3145,21 +3149,25 @@ async function uploadAdminAudioToSupabase(event) {
         renderAdminList();
         updateAnalyticsDashboard();
 
-        function toggleAdminPanel() {
-            const panel = document.getElementById("adminPanel");
-            if (panel.style.display === "block") {
-                panel.style.display = "none";
-                return;
-            }
-            const pass = prompt("Enter Admin Password:");
-            if (pass === adminPassword) {
-                panel.style.display = "block";
-                syncAdminCategoryDropdown();
-                renderAdminList();
-            } else if (pass !== null) {
-                alert("Wrong Password!");
-            }
-        }
+       function toggleAdminPanel() {
+         if (!currentCloudUser || currentCloudUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+             alert("Access Denied: Admin only!");
+             return;
+         }
+         const panel = document.getElementById("adminPanel");
+         if (panel.style.display === "block") {
+             panel.style.display = "none";
+             return;
+         }
+         const pass = prompt("Enter Admin Password:");
+         if (pass === adminPassword) {
+             panel.style.display = "block";
+             syncAdminCategoryDropdown();
+             renderAdminList();
+         } else if (pass !== null) {
+             alert("Wrong Password!");
+         }
+     }
 
         function saveNewPassage() {
             const lang = document.getElementById("newTestLang").value;
@@ -3323,6 +3331,8 @@ async function uploadAdminAudioToSupabase(event) {
             typingBox.placeholder = "Play dictation audio above, read your shorthand notes, and start typing here...";
             document.getElementById("liveWordCount").textContent = "0";
             submitBtn.disabled = false;
+            isSubmitting = false;
+submitBtn.innerText = "Submit & Evaluate";
             submitBtn.style.opacity = "1";
             document.getElementById("resultBox").style.display = "none";
             updateDictationSpeed();
@@ -3478,17 +3488,22 @@ async function uploadAdminAudioToSupabase(event) {
             }
         }
 
-        function submitTest() {
-            if (!originalPassage) {
-                alert("No passage selected to evaluate!");
-                return;
-            }
-            clearInterval(timerInterval);
-            dictationAudio.pause();
-            typingBox.disabled = true;
-            submitBtn.disabled = true;
-            submitBtn.style.opacity = "0.6";
-            document.getElementById("readingBanner").style.display = "none";
+let isSubmitting = false;
+
+     function submitTest() {
+         if (isSubmitting) return;
+         if (!originalPassage) {
+             alert("No passage selected to evaluate!");
+             return;
+         }
+         isSubmitting = true;
+         clearInterval(timerInterval);
+         dictationAudio.pause();
+         typingBox.disabled = true;
+         submitBtn.disabled = true;
+         submitBtn.style.opacity = "0.6";
+         submitBtn.innerText = "Evaluating...";
+         document.getElementById("readingBanner").style.display = "none";
 
             const origWords = originalPassage.trim().split(/\s+/);
             const userText = typingBox.value.trim();
@@ -3646,13 +3661,14 @@ async function uploadAdminAudioToSupabase(event) {
         let currentCloudUser = null;
         let isSignupMode = false;
 
-        function openAuthModal() {
+     function openAuthModal() {
             if (currentCloudUser) {
                 if (confirm(`Logged in as ${currentCloudUser.email}.\nDo you want to Logout?`)) {
                     sbClient.auth.signOut().then(() => {
                         currentCloudUser = null;
                         updateAuthHeaderUI();
                         alert("Logged out successfully!");
+                        location.reload();
                     });
                 }
                 return;
@@ -3725,22 +3741,28 @@ async function uploadAdminAudioToSupabase(event) {
             }
         }
 
-        function updateAuthHeaderUI() {
-            const authBtn = document.getElementById("headerAuthBtn");
-            if (currentCloudUser) {
-                const isAdmin = currentCloudUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-                authBtn.textContent = isAdmin
-                    ? `👑 Admin (${currentCloudUser.email.split("@")[0]})`
-                    : `☁️ ${currentCloudUser.email.split("@")[0]} (Logout)`;
-                authBtn.style.background = isAdmin ? "#7c3aed" : "#0f766e";
-                authBtn.style.borderColor = isAdmin ? "#c4b5fd" : "#5eead4";
-            } else {
-                authBtn.textContent = "🔐 Student Login";
-                authBtn.style.background = "#16a34a";
-                authBtn.style.borderColor = "#4ade80";
-            }
-            updateProfileUI();
-        }
+      function updateAuthHeaderUI() {
+         const authBtn = document.getElementById("headerAuthBtn");
+         const adminWrapper = document.getElementById("adminToggleWrapper");
+         const adminPanelBox = document.getElementById("adminPanel");
+         if (currentCloudUser) {
+             const isAdmin = currentCloudUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+             authBtn.textContent = isAdmin
+                 ? `👑 Admin (${currentCloudUser.email.split("@")[0]})`
+                 : `☁️ ${currentCloudUser.email.split("@")[0]} (Logout)`;
+             authBtn.style.background = isAdmin ? "#7c3aed" : "#0f766e";
+             authBtn.style.borderColor = isAdmin ? "#c4b5fd" : "#5eead4";
+             if (adminWrapper) adminWrapper.style.display = isAdmin ? "block" : "none";
+             if (!isAdmin && adminPanelBox) adminPanelBox.style.display = "none";
+         } else {
+             authBtn.textContent = "🔐 Student Login";
+             authBtn.style.background = "#16a34a";
+             authBtn.style.borderColor = "#4ade80";
+             if (adminWrapper) adminWrapper.style.display = "none";
+             if (adminPanelBox) adminPanelBox.style.display = "none";
+         }
+         updateProfileUI();
+     }
 
         // --- CLOUD SYNC: PROFILE ---
         async function syncProfileToCloud() {
@@ -4165,6 +4187,8 @@ async function uploadAdminAudioToSupabase(event) {
             typingBox.focus();
             document.getElementById("liveWordCount").textContent = "0";
             submitBtn.disabled = false;
+            isSubmitting = false;
+submitBtn.innerText = "Submit & Evaluate";
             submitBtn.style.opacity = "1";
             document.getElementById("resultBox").style.display = "none";
             document.getElementById("cleanMasterBox").style.display = "none";
@@ -4189,6 +4213,13 @@ async function uploadAdminAudioToSupabase(event) {
             _origSubmitForDrill();
         };
     </script>
-
+<footer style="margin-top: 40px; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb; font-size: 14px; color: #6b7280;">
+  <div style="margin-bottom: 8px;">
+    <a href="privacy.html" style="color: #2563eb; margin: 0 12px; text-decoration: none;">Privacy Policy</a> |
+    <a href="terms.html" style="color: #2563eb; margin: 0 12px; text-decoration: none;">Terms &amp; Conditions</a> |
+    <a href="refund.html" style="color: #2563eb; margin: 0 12px; text-decoration: none;">Refund Policy</a>
+  </div>
+  <div>© 2026 StenoBook. All rights reserved.</div>
+</footer>
 </body>
 </html>
