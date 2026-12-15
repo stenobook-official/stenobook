@@ -2274,6 +2274,23 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             }
         }
 
+       function getAutoSscMinutes(passageObj) {
+            const lang = passageObj.lang || currentLang || "english";
+            const text = (passageObj.text || "").trim();
+            const wordCount = text ? text.split(/\s+/).length : 0;
+
+            // Keep explicit short custom duration (e.g., 10 min quick test) if set
+            const savedMins = passageObj.time ? Math.round(passageObj.time / 60) : 0;
+            if (savedMins === 10) return 10;
+
+            // SSC Standard: 900+ words = Grade C (40m Eng / 55m Hin), <900 words = Grade D (50m Eng / 65m Hin)
+            if (wordCount >= 900) {
+                return lang === "hindi" ? 55 : 40;
+            } else {
+                return lang === "hindi" ? 65 : 50;
+            }
+        }
+
         function launchExamTest(globalIdx) {
             activeTestObj = passages[globalIdx];
             isDrillMode = false;
@@ -2282,12 +2299,12 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             document.getElementById("activeExamTestBanner").textContent = activeTestObj.title;
             document.getElementById("hindiFontBox").style.display = currentLang === "hindi" ? "block" : "none";
 
-            const defaultMins = activeTestObj.time ? Math.round(activeTestObj.time / 60) : (currentLang === "english" ? 40 : 55);
+            const autoMins = getAutoSscMinutes(activeTestObj);
             const durSelect = document.getElementById("durationSelect");
-            if ([...durSelect.options].some(o => parseInt(o.value) === defaultMins)) {
-                durSelect.value = defaultMins;
+            if ([...durSelect.options].some(o => parseInt(o.value) === autoMins)) {
+                durSelect.value = String(autoMins);
             } else {
-                durSelect.value = currentLang === "english" ? "40" : "55";
+                durSelect.value = currentLang === "hindi" ? "55" : "40";
             }
 
             if (currentLang === "hindi") {
