@@ -1245,8 +1245,12 @@
                 <input type="text" id="editTestTitle">
             </div>
             <div class="form-group">
-                <label>Audio URL (MP3 / Google Drive Link):</label>
+                <label>Audio URL (MP3 / Google Drive Link) OR Upload Replacement MP3:</label>
                 <input type="url" id="editTestAudioUrl" placeholder="Optional audio URL...">
+                <div style="margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <input type="file" id="editTestAudioFile" accept="audio/*" onchange="uploadEditAudioToSupabase(event)" style="font-size: 12px;">
+                    <span id="editAudioUploadStatus" style="font-size: 12px; display: none;"></span>
+                </div>
             </div>
             <div class="form-group">
                 <label>Master Passage Text:</label>
@@ -3105,6 +3109,26 @@ submitBtn.innerText = "Submit & Evaluate";
             }
         }
 
+    function toggleAdminPanel() {
+            if (!currentCloudUser || currentCloudUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+                alert("Access Denied: Admin only!");
+                return;
+            }
+            const panel = document.getElementById("adminPanel");
+            if (panel.style.display === "block") {
+                panel.style.display = "none";
+                return;
+            }
+            const pass = prompt("Enter Admin Password:");
+            if (pass === adminPassword) {
+                panel.style.display = "block";
+                syncAdminCategoryDropdown();
+                renderAdminList();
+            } else if (pass !== null) {
+                alert("Wrong Password!");
+            }
+        }
+
         function renderAdminList() {
             const listDiv = document.getElementById("adminSavedList");
             listDiv.innerHTML = "";
@@ -3132,14 +3156,9 @@ submitBtn.innerText = "Submit & Evaluate";
             });
         }
 
-        function deletePassage(index) {
-            if (confirm("Are you sure you want to delete this test?")) {
-                passages.splice(index, 1);
-                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
-                renderBigSeriesCards();
-                renderAdminList();
-            }
-        }
+        function saveNewPassage() {}
+        function deletePassage(index) {}
+        function bulkImportPassages() {}
 
         updateProfileUI();
         initExamGoal();
@@ -3148,127 +3167,6 @@ submitBtn.innerText = "Submit & Evaluate";
         renderBigSeriesCards();
         renderAdminList();
         updateAnalyticsDashboard();
-
-       function toggleAdminPanel() {
-         if (!currentCloudUser || currentCloudUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-             alert("Access Denied: Admin only!");
-             return;
-         }
-         const panel = document.getElementById("adminPanel");
-         if (panel.style.display === "block") {
-             panel.style.display = "none";
-             return;
-         }
-         const pass = prompt("Enter Admin Password:");
-         if (pass === adminPassword) {
-             panel.style.display = "block";
-             syncAdminCategoryDropdown();
-             renderAdminList();
-         } else if (pass !== null) {
-             alert("Wrong Password!");
-         }
-     }
-
-        function saveNewPassage() {
-            const lang = document.getElementById("newTestLang").value;
-            const category = document.getElementById("newTestCategory").value;
-            const title = document.getElementById("newTestTitle").value.trim();
-            const mins = parseInt(document.getElementById("newTestTime").value);
-            const rawAudioUrl = document.getElementById("newTestAudioUrl").value.trim();
-            const text = document.getElementById("newTestText").value.trim();
-
-            if (!title || !mins || !text) {
-                alert("Please fill Test Name, Minutes, and Master Passage!");
-                return;
-            }
-
-            passages.push({
-                lang: lang,
-                category: category,
-                title: title,
-                time: mins * 60,
-                audioUrl: normalizeAudioUrl(rawAudioUrl),
-                text: text
-            });
-
-            localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
-            switchLanguage(lang);
-            renderAdminList();
-
-            document.getElementById("newTestTitle").value = "";
-            document.getElementById("newTestAudioUrl").value = "";
-            document.getElementById("newTestText").value = "";
-            alert(`Saved! "${title}" has been added inside the "${category}" card.`);
-        }
-
-        function bulkImportPassages() {
-            const raw = document.getElementById("bulkPassagesInput").value.trim();
-            if (!raw) {
-                alert("Please paste passages in the bulk box first!");
-                return;
-            }
-
-            const blocks = raw.split("===").map(b => b.trim()).filter(b => b.length > 0);
-            let addedCount = 0;
-
-            blocks.forEach(block => {
-                const lines = block.split("\n");
-                let title = "";
-                let lang = "english";
-                let category = "General";
-                let audioUrl = "";
-                let textLines = [];
-                let readingText = false;
-
-                lines.forEach(line => {
-                    const trimmed = line.trim();
-                    if (!readingText && trimmed.toUpperCase().startsWith("TITLE:")) {
-                        title = trimmed.substring(6).trim();
-                    } else if (!readingText && trimmed.toUpperCase().startsWith("LANG:")) {
-                        const l = trimmed.substring(5).trim().toLowerCase();
-                        lang = l.includes("hin") ? "hindi" : "english";
-                    } else if (!readingText && trimmed.toUpperCase().startsWith("CATEGORY:")) {
-                        category = trimmed.substring(9).trim() || "General";
-                    } else if (!readingText && trimmed.toUpperCase().startsWith("AUDIO:")) {
-                        audioUrl = normalizeAudioUrl(trimmed.substring(6).trim());
-                    } else if (!readingText && trimmed.toUpperCase().startsWith("TEXT:")) {
-                        readingText = true;
-                        const firstPart = trimmed.substring(5).trim();
-                        if (firstPart) textLines.push(firstPart);
-                    } else if (readingText) {
-                        textLines.push(line);
-                    }
-                });
-
-                const finalText = textLines.join(" ").trim();
-                if (title && finalText) {
-                    if (!categoriesList.some(c => c.toLowerCase() === category.toLowerCase())) {
-                        categoriesList.push(category);
-                    }
-                    passages.push({
-                        lang: lang,
-                        category: category,
-                        title: title,
-                        time: lang === "hindi" ? 3300 : 2400,
-                        audioUrl: audioUrl,
-                        text: finalText
-                    });
-                    addedCount++;
-                }
-            });
-
-            if (addedCount > 0) {
-                localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
-                localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
-                document.getElementById("bulkPassagesInput").value = "";
-                syncAdminCategoryDropdown();
-                renderBigSeriesCards();
-                renderAdminList();
-                alert(`Success! ${addedCount} tests imported and saved.`);
-            } else {
-                alert("Could not parse any valid tests. Please check the TITLE: / LANG: / CATEGORY: / TEXT: format.");
-            }
-        }
 
         audioUpload.addEventListener("change", function(event) {
             const file = event.target.files[0];
@@ -3666,6 +3564,10 @@ let isSubmitting = false;
                 if (confirm(`Logged in as ${currentCloudUser.email}.\nDo you want to Logout?`)) {
                     sbClient.auth.signOut().then(() => {
                         currentCloudUser = null;
+                        localStorage.removeItem("stenoHistoryV2");
+                        localStorage.removeItem("stenoUserProfileV1");
+                        localStorage.removeItem("stenoWeakWordsV1");
+                        localStorage.removeItem("stenoExamGoalV1");
                         updateAuthHeaderUI();
                         alert("Logged out successfully!");
                         location.reload();
@@ -3790,6 +3692,55 @@ let isSubmitting = false;
             await syncProfileToCloud();
         };
 
+        // Helper: Delete old audio file from Supabase 'dictations' bucket if replaced or deleted
+        async function deleteOldSupabaseAudio(audioUrl) {
+            if (!audioUrl || !audioUrl.includes("/storage/v1/object/public/dictations/")) return;
+            try {
+                const fileName = audioUrl.split("/storage/v1/object/public/dictations/")[1].split("?")[0];
+                if (fileName) {
+                    await sbClient.storage.from("dictations").remove([decodeURIComponent(fileName)]);
+                }
+            } catch (err) {
+                console.warn("Old audio cleanup skipped:", err.message);
+            }
+        }
+
+        // Upload replacement audio file inside Edit Modal
+        async function uploadEditAudioToSupabase(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const statusEl = document.getElementById("editAudioUploadStatus");
+            const urlInput = document.getElementById("editTestAudioUrl");
+            statusEl.style.display = "block";
+            statusEl.style.color = "#0284c7";
+            statusEl.textContent = `⏳ Uploading "${file.name}"...`;
+
+            try {
+                const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+                const filePath = `audio_${Date.now()}_${cleanName}`;
+
+                const { error } = await sbClient.storage
+                    .from("dictations")
+                    .upload(filePath, file, { cacheControl: "3600", upsert: false });
+
+                if (error) throw error;
+
+                const { data: pubData } = sbClient.storage
+                    .from("dictations")
+                    .getPublicUrl(filePath);
+
+                urlInput.value = pubData.publicUrl;
+                statusEl.style.color = "#16a34a";
+                statusEl.textContent = `✅ Ready! Click "Update Test" to save & replace old audio.`;
+            } catch (err) {
+                statusEl.style.color = "#dc2626";
+                statusEl.textContent = `❌ Upload failed: ${err.message}`;
+            } finally {
+                event.target.value = "";
+            }
+        }
+
         // --- CLOUD SYNC: PASSAGES (SHARED ACROSS ALL STUDENTS) ---
         async function loadCloudPassages() {
             const { data, error } = await sbClient
@@ -3797,7 +3748,7 @@ let isSubmitting = false;
                 .select("*")
                 .order("created_at", { ascending: true });
 
-            if (!error && data && data.length > 0) {
+            if (!error && data) {
                 const cloudMapped = data.map(row => ({
                     cloudId: row.id,
                     lang: row.lang || "english",
@@ -3816,7 +3767,6 @@ let isSubmitting = false;
             }
         }
 
-        const _origSaveNewPassage = saveNewPassage;
         saveNewPassage = async function() {
             const lang = document.getElementById("newTestLang").value;
             const category = document.getElementById("newTestCategory").value;
@@ -3825,19 +3775,192 @@ let isSubmitting = false;
             const rawAudioUrl = document.getElementById("newTestAudioUrl").value.trim();
             const text = document.getElementById("newTestText").value.trim();
 
-            _origSaveNewPassage();
+            if (!title || !mins || !text) {
+                alert("Please fill Test Name, Minutes, and Master Passage!");
+                return;
+            }
 
-            if (title && mins && text) {
+            const { error } = await sbClient.from("passages").insert({
+                lang: lang,
+                category: category,
+                title: title,
+                duration_sec: mins * 60,
+                audio_url: normalizeAudioUrl(rawAudioUrl),
+                master_text: text
+            });
+
+            if (error) {
+                alert("Cloud Save Error: " + error.message);
+                return;
+            }
+
+            document.getElementById("newTestTitle").value = "";
+            document.getElementById("newTestAudioUrl").value = "";
+            document.getElementById("newTestText").value = "";
+            await loadCloudPassages();
+            switchLanguage(lang);
+            alert(`Saved to Cloud! "${title}" has been added inside "${category}".`);
+        };
+
+        saveEditedPassage = async function() {
+            const index = parseInt(document.getElementById("editTestIndex").value);
+            const existing = passages[index];
+            if (!existing) return;
+
+            const lang = document.getElementById("editTestLang").value;
+            const category = document.getElementById("editTestCategory").value;
+            const mins = parseInt(document.getElementById("editTestTime").value) || 40;
+            const title = document.getElementById("editTestTitle").value.trim();
+            const rawAudio = document.getElementById("editTestAudioUrl").value.trim();
+            const text = document.getElementById("editTestText").value.trim();
+
+            if (!title || !text) {
+                alert("Test Title and Master Passage cannot be empty!");
+                return;
+            }
+
+            const newAudioUrl = normalizeAudioUrl(rawAudio);
+            const oldAudioUrl = existing.audioUrl || "";
+
+            if (existing.cloudId) {
+                const { error } = await sbClient
+                    .from("passages")
+                    .update({
+                        lang: lang,
+                        category: category,
+                        title: title,
+                        duration_sec: mins * 60,
+                        audio_url: newAudioUrl,
+                        master_text: text
+                    })
+                    .eq("id", existing.cloudId);
+
+                if (error) {
+                    alert("Cloud Update Error: " + error.message);
+                    return;
+                }
+            } else {
                 await sbClient.from("passages").insert({
                     lang: lang,
                     category: category,
                     title: title,
                     duration_sec: mins * 60,
-                    audio_url: normalizeAudioUrl(rawAudioUrl),
+                    audio_url: newAudioUrl,
                     master_text: text
                 });
-                await loadCloudPassages();
             }
+
+            if (oldAudioUrl && oldAudioUrl !== newAudioUrl) {
+                await deleteOldSupabaseAudio(oldAudioUrl);
+            }
+
+            const statusEl = document.getElementById("editAudioUploadStatus");
+            if (statusEl) statusEl.style.display = "none";
+
+            closeEditTestModal();
+            await loadCloudPassages();
+            alert("Test & Audio updated on Cloud successfully!");
+        };
+
+        deletePassage = async function(index) {
+            const target = passages[index];
+            if (!target) return;
+            if (!confirm(`Are you sure you want to permanently delete "${target.title}"?`)) return;
+
+            if (target.cloudId) {
+                const { error } = await sbClient
+                    .from("passages")
+                    .delete()
+                    .eq("id", target.cloudId);
+
+                if (error) {
+                    alert("Cloud Delete Error: " + error.message);
+                    return;
+                }
+            }
+
+            if (target.audioUrl) {
+                await deleteOldSupabaseAudio(target.audioUrl);
+            }
+
+            passages.splice(index, 1);
+            localStorage.setItem("stenoPassagesV2", JSON.stringify(passages));
+            renderBigSeriesCards();
+            renderAdminList();
+            alert("Test deleted from Cloud!");
+        };
+
+        bulkImportPassages = async function() {
+            const raw = document.getElementById("bulkPassagesInput").value.trim();
+            if (!raw) {
+                alert("Please paste passages in the bulk box first!");
+                return;
+            }
+
+            const blocks = raw.split("===").map(b => b.trim()).filter(b => b.length > 0);
+            const rowsToInsert = [];
+
+            blocks.forEach(block => {
+                const lines = block.split("\n");
+                let title = "";
+                let lang = "english";
+                let category = "General";
+                let audioUrl = "";
+                let textLines = [];
+                let readingText = false;
+
+                lines.forEach(line => {
+                    const trimmed = line.trim();
+                    if (!readingText && trimmed.toUpperCase().startsWith("TITLE:")) {
+                        title = trimmed.substring(6).trim();
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("LANG:")) {
+                        const l = trimmed.substring(5).trim().toLowerCase();
+                        lang = l.includes("hin") ? "hindi" : "english";
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("CATEGORY:")) {
+                        category = trimmed.substring(9).trim() || "General";
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("AUDIO:")) {
+                        audioUrl = normalizeAudioUrl(trimmed.substring(6).trim());
+                    } else if (!readingText && trimmed.toUpperCase().startsWith("TEXT:")) {
+                        readingText = true;
+                        const firstPart = trimmed.substring(5).trim();
+                        if (firstPart) textLines.push(firstPart);
+                    } else if (readingText) {
+                        textLines.push(line);
+                    }
+                });
+
+                const finalText = textLines.join(" ").trim();
+                if (title && finalText) {
+                    if (!categoriesList.some(c => c.toLowerCase() === category.toLowerCase())) {
+                        categoriesList.push(category);
+                    }
+                    rowsToInsert.push({
+                        lang: lang,
+                        category: category,
+                        title: title,
+                        duration_sec: lang === "hindi" ? 3300 : 2400,
+                        audio_url: audioUrl,
+                        master_text: finalText
+                    });
+                }
+            });
+
+            if (rowsToInsert.length === 0) {
+                alert("Could not parse any valid tests. Please check the TITLE: / LANG: / CATEGORY: / TEXT: format.");
+                return;
+            }
+
+            const { error } = await sbClient.from("passages").insert(rowsToInsert);
+            if (error) {
+                alert("Bulk Cloud Import Error: " + error.message);
+                return;
+            }
+
+            localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
+            document.getElementById("bulkPassagesInput").value = "";
+            syncAdminCategoryDropdown();
+            await loadCloudPassages();
+            alert(`Success! ${rowsToInsert.length} tests uploaded to StenoBook Cloud!`);
         };
 
         // --- CLOUD SYNC: TEST ATTEMPTS (STUDENT RESULTS & 2-BOX ANALYSIS) ---
