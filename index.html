@@ -3369,6 +3369,23 @@ submitBtn.innerText = "Submit & Evaluate";
             return false;
         }
 
+       function normalizeHindiPancham(word) {
+            if (!word) return "";
+            // Normalize Unicode first so halant/matra sequence is consistent
+            let w = word.normalize("NFC");
+            // 1. ङ् + (क, ख, ग, घ) -> ं  (e.g., शङ्कर -> शंकर, अङ्क -> अंक)
+            w = w.replace(/ङ्(?=[कखगघ])/g, "ं");
+            // 2. ञ् + (च, छ, ज, झ) -> ं  (e.g., चञ्चल -> चंचल, पञ्जाब -> पंजाब)
+            w = w.replace(/ञ्(?=[चछजझ])/g, "ं");
+            // 3. ण् + (ट, ठ, ड, ढ) -> ं  (e.g., ठण्डा -> ठंडा, पण्डित -> पंडित)
+            w = w.replace(/ण्(?=[टठडढ])/g, "ं");
+            // 4. न् + (त, थ, द, ध) -> ं  (e.g., हिन्दी -> हिंदी, अन्त -> अंत, सन्त -> संत)
+            w = w.replace(/न्(?=[तथदध])/g, "ं");
+            // 5. म् + (प, फ, ब, भ) -> ं  (e.g., प्रारम्भ -> प्रारंभ, लम्बा -> लंबा, सम्बन्ध -> संबंध)
+            w = w.replace(/म्(?=[पफबभ])/g, "ं");
+            return w;
+        }
+
         function isAcceptableMatch(orig, user) {
             if (isAllCapsPenalty(orig, user)) return false;
 
@@ -3390,6 +3407,11 @@ submitBtn.innerText = "Submit & Evaluate";
                     if (oHasDot === uHasDot || uBase === "hon" || uBase === "govt" || uBase === "dept" || uBase === "deptt") {
                         return true;
                     }
+                }
+            } else if (currentLang === "hindi") {
+                // Only match if punctuation matches, just like oClean === uClean
+                if (normalizeHindiPancham(oClean) === normalizeHindiPancham(uClean)) {
+                    return true;
                 }
             }
             return false;
