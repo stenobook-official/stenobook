@@ -4460,12 +4460,42 @@ submitBtn.innerText = "Submit & Evaluate";
                 clearTypingDraft();
             }
         }
+        // Active Exam DevTools Shortcut Guard (Admin & Hindi keyboard switch safe)
+document.addEventListener('keydown', function (e) {
+  // Admin bypass: aap apni official email se logged in honge toh DevTools normal chalega
+  if (currentCloudUser && currentCloudUser.email === ADMIN_EMAIL) {
+    return;
+  }
+
+  const key = (e.key || '').toLowerCase();
+
+  // Block F12
+  if (e.key === 'F12') {
+    e.preventDefault();
+    return false;
+  }
+
+  // Block Ctrl+Shift+I / J / C (Inspect / Console / Element picker)
+  if (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) {
+    e.preventDefault();
+    return false;
+  }
+
+  // Block Ctrl+U (View Source)
+  if (e.ctrlKey && !e.shiftKey && key === 'u') {
+    e.preventDefault();
+    return false;
+  }
+});
     </script>
 <footer style="margin-top: 40px; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb; font-size: 14px; color: #6b7280;">
   <div style="margin-bottom: 8px;">
     <a href="privacy.html" style="color: #2563eb; margin: 0 12px; text-decoration: none;">Privacy Policy</a> |
     <a href="terms.html" style="color: #2563eb; margin: 0 12px; text-decoration: none;">Terms &amp; Conditions</a> |
     <a href="refund.html" style="color: #2563eb; margin: 0 12px; text-decoration: none;">Refund Policy</a>
+  </div>
+  <div style="margin-bottom: 6px; font-size: 12.5px; color: #64748b;">
+    Disclaimer: Independent stenography practice &amp; self-evaluation portal. Not affiliated with SSC, DSSSB, or any government body.
   </div>
   <div>© 2026 StenoBook. All rights reserved.</div>
 </footer>
