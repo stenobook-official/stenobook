@@ -1151,7 +1151,7 @@
 <!-- STUDENT LOGIN / SIGNUP MODAL (SUPABASE AUTH) -->
     <div class="modal-overlay" id="authModal">
         <div class="modal-box">
-            <h3 id="authModalTitle">🔐 Student Login — StenoBook Cloud</h3>
+            <h3 id="authModalTitle">🔐 Student Login — StenoBook </h3>
             <div style="font-size: 12.5px; color: #64748b; margin-bottom: 12px;" id="authModalSub">
                 Sign in to sync your test results, graph trends &amp; mistake analysis across all devices.
             </div>
@@ -1167,8 +1167,12 @@
                 <label>Password (Min 6 characters):</label>
                 <input type="password" id="authPassword" placeholder="••••••••">
             </div>
+            <div style="text-align: right; margin-top: -6px; margin-bottom: 10px;">
+                <a href="javascript:void(0)" onclick="handleForgotPassword()" style="font-size: 12px; color: #2563eb; font-weight: 600;">Forgot Password?</a>
+            </div>
             <div id="authErrorMsg" style="color: #dc2626; font-size: 12.5px; font-weight: bold; margin-bottom: 10px; display: none;"></div>
             <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px;">
+            
                 <button class="btn-clear-history" onclick="closeAuthModal()">Close</button>
                 <button class="btn-backup" id="authSubmitBtn" onclick="handleSupabaseAuth()">Login</button>
             </div>
@@ -1514,17 +1518,7 @@
                             </div>
                         </div>
 
-                        <!-- Admin Password Security Bar -->
-                        <div class="password-bar">
-                            <div>
-                                <strong style="color: #9f1239; font-size: 14px;">🔑 Admin Security Settings</strong>
-                                <div style="font-size: 12px; color: #881337;">Change the default Admin Panel password (Default: <code>@#$2357Stenobook</code>).</div>
-                            </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <input type="password" id="newAdminPassInput" placeholder="Enter new password..." style="min-width: 170px;">
-                                <button class="btn-backup" style="background: #e11d48;" onclick="changeAdminPassword()">Update Password</button>
-                            </div>
-                        </div>
+                        
 
                         <!-- Custom Category Manager -->
                         <div class="custom-cat-manager">
@@ -1652,7 +1646,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
                 <input type="file" id="audioUpload" accept="audio/*,.mpeg,.mpga,.ogg,.opus,.m4a,.mp3,.wav" style="display: none;">
                 <span class="audio-status-pill" id="linkedAudioStatus">🔗 Linked Test Audio Ready</span>
                 
-                <audio id="dictationAudio" controls>
+               <audio id="dictationAudio" controls preload="metadata">
                     Your browser does not support the audio element.
                 </audio>
 
@@ -1727,7 +1721,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
                     onpaste="return false;" 
                     oncopy="return false;" 
                     oncut="return false;" 
-                    oncontextmenu="return false;"
+                   ondrop="return false;"
                     placeholder="Play dictation audio above, read your shorthand notes, and start typing here..."></textarea>
             </div>
 
@@ -1872,7 +1866,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             }
         ];
 
-        let adminPassword = localStorage.getItem("stenoAdminPassV1") || "@#$2357Stenobook";
+       
         let savedCatsObj = JSON.parse(localStorage.getItem("stenoCategoriesByLangV1"));
    let categoriesByLang = savedCatsObj || JSON.parse(JSON.stringify(defaultCategoriesByLang));
    let categoriesList = categoriesByLang["english"];
@@ -2102,18 +2096,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
             URL.revokeObjectURL(url);
         }
 
-        function changeAdminPassword() {
-            const input = document.getElementById("newAdminPassInput");
-            const newPass = input.value.trim();
-            if (newPass.length < 4) {
-                alert("Please enter a password with at least 4 characters!");
-                return;
-            }
-            adminPassword = newPass;
-            localStorage.setItem("stenoAdminPassV1", adminPassword);
-            input.value = "";
-            alert("Admin password updated successfully! Remember your new password.");
-        }
+        
 
         function showShortcutFeedback(msg) {
             const toast = document.getElementById("shortcutToast");
@@ -2292,6 +2275,11 @@ TEXT: The honourable members of the Parliament have raised a very important issu
         }
 
         function launchExamTest(globalIdx) {
+            if (!currentCloudUser) {
+                alert("Please login or create a free account to start the dictation test!");
+                openAuthModal();
+                return;
+            }
             activeTestObj = passages[globalIdx];
             isDrillMode = false;
             currentLang = activeTestObj.lang || currentLang;
@@ -2316,6 +2304,7 @@ TEXT: The honourable members of the Parliament have raised a very important issu
 
             resetTest();
             showScreen("examWorkspaceScreen");
+            checkAndRestoreDraft();
         }
 
         function renderBigSeriesCards() {
@@ -2553,6 +2542,11 @@ async function uploadAdminAudioToSupabase(event) {
         }
 
         function startWeakWordsDrill() {
+            if (!currentCloudUser) {
+                alert("Please login or create a free account to start the dictation test!");
+                openAuthModal();
+                return;
+            }
             const entries = Object.entries(weakWordsMap)
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 12)
@@ -2652,7 +2646,6 @@ submitBtn.innerText = "Submit & Evaluate";
             const backupPayload = {
                 version: "stenobook-backup-v3",
                 exportedAt: new Date().toISOString(),
-                adminPassword: adminPassword,
                 categoriesList: categoriesList,
                 passages: passages,
                 testHistory: testHistory,
@@ -2676,10 +2669,7 @@ submitBtn.innerText = "Submit & Evaluate";
             reader.onload = function(e) {
                 try {
                     const data = JSON.parse(e.target.result);
-                    if (data.adminPassword) {
-                        adminPassword = data.adminPassword;
-                        localStorage.setItem("stenoAdminPassV1", adminPassword);
-                    }
+                    
                     if (data.categoriesList) {
                         categoriesList = data.categoriesList;
                         localStorage.setItem("stenoCategoriesV1", JSON.stringify(categoriesList));
@@ -3126,26 +3116,20 @@ submitBtn.innerText = "Submit & Evaluate";
             }
         }
 
-    function toggleAdminPanel() {
-            if (!currentCloudUser || currentCloudUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-                alert("Access Denied: Admin only!");
-                return;
-            }
-            const panel = document.getElementById("adminPanel");
-            if (panel.style.display === "block") {
-                panel.style.display = "none";
-                return;
-            }
-            const pass = prompt("Enter Admin Password:");
-            if (pass === adminPassword) {
-                panel.style.display = "block";
-                syncAdminCategoryDropdown();
-                renderAdminList();
-            } else if (pass !== null) {
-                alert("Wrong Password!");
-            }
+  function toggleAdminPanel() {
+        if (!currentCloudUser || currentCloudUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+            alert("Access Denied: Admin only!");
+            return;
         }
-
+        const panel = document.getElementById("adminPanel");
+        if (panel.style.display === "block") {
+            panel.style.display = "none";
+            return;
+        }
+        panel.style.display = "block";
+        syncAdminCategoryDropdown();
+        renderAdminList();
+    }
         function renderAdminList() {
             const listDiv = document.getElementById("adminSavedList");
             listDiv.innerHTML = "";
@@ -3271,6 +3255,7 @@ submitBtn.innerText = "Submit & Evaluate";
             if (!timerStarted && !isReadingPhase) {
                 timerStarted = true;
                 startTimer();
+                startDraftAutoSave();
             }
             const words = typingBox.value.trim();
             document.getElementById("liveWordCount").textContent = words === "" ? 0 : words.split(/\s+/).length;
@@ -3564,6 +3549,7 @@ let isSubmitting = false;
             document.getElementById("gradeBadges").innerHTML = gradeCStatus + gradeDStatus;
             comparisonDisplay.innerHTML = evaluatedHtmlString;
 
+            clearTypingDraft();
             if (!isDrillMode) {
                 testHistory.push({
                     timestamp: now.getTime(),
@@ -3626,7 +3612,7 @@ let isSubmitting = false;
             isSignupMode = !isSignupMode;
             document.getElementById("authModalTitle").textContent = isSignupMode
                 ? "📝 Create Free Student Account — StenoBook"
-                : "🔐 Student Login — StenoBook Cloud";
+                : "🔐 Student Login — StenoBook ";
             document.getElementById("authNameGroup").style.display = isSignupMode ? "block" : "none";
             document.getElementById("authSubmitBtn").textContent = isSignupMode ? "Create Account" : "Login";
             document.getElementById("authToggleText").textContent = isSignupMode
@@ -4084,14 +4070,58 @@ let isSubmitting = false;
         };
 
         // --- AUTO-CHECK EXISTING SESSION ON PAGE LOAD ---
+      // --- FORGOT PASSWORD ---
+        async function handleForgotPassword() {
+            const email = document.getElementById("authEmail").value.trim();
+            const errBox = document.getElementById("authErrorMsg");
+            if (!email) {
+                errBox.textContent = "Pehle upar apna Email address daalo, phir Forgot Password click karo.";
+                errBox.style.display = "block";
+                return;
+            }
+            const { error } = await sbClient.auth.resetPasswordForEmail(email);
+            if (error) {
+                errBox.textContent = error.message;
+                errBox.style.display = "block";
+            } else {
+                errBox.style.display = "none";
+                alert("Password reset link aapke email par bhej diya gaya hai!");
+            }
+        }
+
+        // --- MANDATORY LOGIN GATE + SESSION AUTO-REFRESH ---
         (async function initSupabaseSession() {
-            await loadCloudPassages();
             const { data: { session } } = await sbClient.auth.getSession();
             if (session && session.user) {
                 currentCloudUser = session.user;
                 updateAuthHeaderUI();
+                await loadCloudPassages();
                 await loadUserCloudData();
+            } else {
+                currentCloudUser = null;
+                testHistory = [];
+                weakWordsMap = {};
+                renderLeftAttemptedSidebar();
+                updateAnalyticsDashboard();
+                updateAuthHeaderUI();
+                await loadCloudPassages();
             }
+            sbClient.auth.onAuthStateChange(async (event, session) => {
+                if (event === "SIGNED_IN" && session?.user) {
+                    currentCloudUser = session.user;
+                    closeAuthModal();
+                    updateAuthHeaderUI();
+                    await loadCloudPassages();
+                    await loadUserCloudData();
+   } else if (event === "SIGNED_OUT") {
+                    currentCloudUser = null;
+                    testHistory = [];
+                    weakWordsMap = {};
+                    renderLeftAttemptedSidebar();
+                    updateAnalyticsDashboard();
+                    updateAuthHeaderUI();
+                }
+            });
         })();
        // =========================================================================
         // DAY 30 UPGRADE: SEPARATE LANG CATEGORIES + EXAM SPEED FLUCTUATION ENGINE
@@ -4299,6 +4329,11 @@ let isSubmitting = false;
 
         // Upgrade existing startWeakWordsDrill with Audio Dictation + Blind/Sight Toggle
         startWeakWordsDrill = function() {
+            if (!currentCloudUser) {
+                alert("Please login or create a free account to start the dictation test!");
+                openAuthModal();
+                return;
+            }
             const entries = Object.entries(weakWordsMap)
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 12)
@@ -4374,6 +4409,57 @@ submitBtn.innerText = "Submit & Evaluate";
             }
             _origSubmitForDrill();
         };
+        // --- AUTO-SAVE DRAFT ---
+        const DRAFT_KEY = "stenoActiveDraftV1";
+        let draftSaveTimer = null;
+
+        function saveTypingDraft() {
+            if (isDrillMode || !activeTestObj) return;
+            const text = typingBox.value;
+            if (!text.trim()) return;
+            const draft = {
+                title: currentTestTitle,
+                text: text,
+                totalSeconds: totalSeconds,
+                initialTime: initialTime,
+                savedAt: Date.now()
+            };
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        }
+
+        function clearTypingDraft() {
+            localStorage.removeItem(DRAFT_KEY);
+            clearInterval(draftSaveTimer);
+            draftSaveTimer = null;
+        }
+
+        function startDraftAutoSave() {
+            clearInterval(draftSaveTimer);
+            draftSaveTimer = setInterval(saveTypingDraft, 10000);
+        }
+
+        function checkAndRestoreDraft() {
+            if (isDrillMode || !activeTestObj) return;
+            const raw = localStorage.getItem(DRAFT_KEY);
+            if (!raw) return;
+            try {
+                const draft = JSON.parse(raw);
+                if (draft.title === currentTestTitle && draft.text && draft.text.trim()) {
+                    if (confirm(`An unsaved draft for "${draft.title}" was found.\nDo you want to continue from where you left off?`)) {
+                        typingBox.value = draft.text;
+                        totalSeconds = Math.max(10, draft.totalSeconds || initialTime);
+                        initialTime = draft.initialTime || initialTime;
+                        updateTimerDisplay();
+                        const words = typingBox.value.trim();
+                        document.getElementById("liveWordCount").textContent = words === "" ? 0 : words.split(/\s+/).length;
+                    } else {
+                        clearTypingDraft();
+                    }
+                }
+            } catch (e) {
+                clearTypingDraft();
+            }
+        }
     </script>
 <footer style="margin-top: 40px; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb; font-size: 14px; color: #6b7280;">
   <div style="margin-bottom: 8px;">
